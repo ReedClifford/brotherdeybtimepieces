@@ -1,0 +1,16 @@
+
+Warning: Module "openssl" is already loaded in Unknown on line 0
+
+   INFO  Nothing to migrate.  
+
+
+Warning: Module "openssl" is already loaded in Unknown on line 0
+
+   INFO  Seeding database.  
+
+Demo database already contains records. Existing presentation data preserved.
+Presentation storefront: http://127.0.0.1:8011
+Presentation admin: http://127.0.0.1:8011/admin
+Demo-only admin password: BrotherDeybDemo2026!
+
+Warning: Module "openssl" is already loaded in Unknown on line 0

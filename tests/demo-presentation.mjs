@@ -1,0 +1,53 @@
+import {chromium} from "playwright-core";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {offline} from "./offline-fixtures.mjs";
+const data=JSON.parse(fs.readFileSync("storage/demo-preview.json","utf8"));
+const b=await chromium.launch({channel:"chrome",headless:true});
+const dir="storage/qa-audit/demo";
+fs.mkdirSync(dir,{recursive:true});
+try{
+ const p=await b.newPage({viewport:{width:1366,height:900}});
+ p.setDefaultTimeout(8000);
+ const errors=[];p.on("pageerror",e=>errors.push(String(e)));
+ await offline(p,data);
+ const base="http://127.0.0.1:8010";
+ await p.goto(base+"/#collection");
+ await p.locator(".catalogCard").nth(29).waitFor({state:"attached"});
+ assert.equal(await p.locator(".catalogCard").count(),30);
+ assert.equal(await p.locator(".catalogCard .photo div[style*='demo-watches.png']").count(),25);
+ await p.getByText("Presentation catalogue",{exact:true}).waitFor();
+ await p.locator("#bd-start").waitFor({state:"detached"});
+ await p.locator("#collection").scrollIntoViewIfNeeded();
+ await p.screenshot({path:dir+"/catalogue.png"});
+ await p.locator(".catalogCard").nth(15).scrollIntoViewIfNeeded();
+ await p.screenshot({path:dir+"/watch-grid.png"});
+ await p.locator("#about").scrollIntoViewIfNeeded();
+ assert.equal(await p.locator("#about a").count(),1);
+ assert.equal(await p.locator(".storeServices").count(),0);
+ assert.equal(await p.locator(".careLink").count(),0);
+ await p.screenshot({path:dir+"/about-desktop.png"});
+ for(const width of [320,390,768,1366]){
+   await p.setViewportSize({width,height:900});
+   await p.locator("#about").scrollIntoViewIfNeeded();
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Overflow "+width);
+   if(width===390)await p.screenshot({path:dir+"/about-mobile.png"});
+ }
+ await p.goto(base+"/watches/17");
+ await p.getByRole("button",{name:"Request pre-order"}).waitFor();
+ assert.equal(await p.locator(".stage .photo div[style*='demo-watches.png']").count(),1);
+ await p.screenshot({path:dir+"/product.png"});
+ await p.goto(base+"/admin");
+ await p.locator(".colorBars").waitFor();
+ await p.getByText("Presentation mode",{exact:true}).waitFor();
+ await p.screenshot({path:dir+"/dashboard.png"});
+ await p.locator("aside").getByText("Inventory",{exact:true}).click();
+ assert.equal(await p.locator(".stockRecord").count(),12);
+ await p.getByRole("button",{name:/Next/}).click();
+ assert.equal(await p.locator(".stockRecord").count(),12);
+ await p.getByRole("button",{name:/Next/}).click();
+ assert.equal(await p.locator(".stockRecord").count(),6);
+ await p.screenshot({path:dir+"/inventory.png"});
+ assert.deepEqual(errors,[]);
+ console.log("PASS: 30 actual demo catalogue records, 25 original sample photos, About, mobile layout, product and admin inventory pagination");
+}finally{await b.close()}

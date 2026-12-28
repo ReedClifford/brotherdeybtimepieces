@@ -1,0 +1,75 @@
+import { offline } from './offline-fixtures.mjs';
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({channel:'chrome'});
+try{
+ const p=await browser.newPage({viewport:{width:1366,height:900}});
+ p.setDefaultTimeout(7000);
+ const catalog=Array.from({length:30},(_,i)=>({id:i+1,brand:i%2?'Seiko':'Tissot',model:'Watch '+(i+1),price:10000+i*500,cost:8000,stock:i===29?0:i===28?1:2,listing_type:i<25?'in_stock':'preorder',photo:'grid'+i%4,details:'40 mm',version:1}));
+ const records={watches:catalog,orders:[],expenses:[],posts:[]};
+ const base='http://127.0.0.1:8010';
+ await offline(p,{catalog:catalog.map(w=>({...w,stock:2})),records});
+ const errors=[];p.on('pageerror',e=>errors.push(String(e)));
+ await p.goto(base+'/#collection');
+ await p.locator('.catalogCard').first().waitFor();
+ const cards=p.locator('.catalogCard');
+ assert.equal(await cards.count(),12);
+ const seen=new Set(await cards.locator('a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))));
+ await p.getByRole('button',{name:'Next page'}).click();
+ assert.equal(await cards.count(),12);
+ for(const href of await cards.locator('a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))))seen.add(href);
+ await p.getByRole('button',{name:'Page 3',exact:true}).click();
+ assert.equal(await cards.count(),6);
+ for(const href of await cards.locator('a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))))seen.add(href);
+ assert.equal(seen.size,30);
+ assert.equal(await p.getByRole('button',{name:'Next page'}).isDisabled(),true);
+ await p.getByRole('button',{name:'Tissot',exact:true}).click();
+ assert.equal(await cards.count(),12);
+ assert.equal(await p.getByRole('button',{name:'Page 1',exact:true}).getAttribute('aria-current'),'page');
+ await p.getByRole('button',{name:'Next page'}).click();
+ assert.equal(await cards.count(),3);
+ await p.getByLabel('Search watches').fill('Watch 3');
+ assert.equal(await cards.count(),1);
+ assert.equal(await p.getByRole('navigation',{name:'Watch pages'}).count(),0);
+ await p.getByLabel('Search watches').fill('');
+ await p.getByRole('button',{name:'All brands',exact:true}).click();
+ for(const width of [320,390,768,900,1024,1366]){
+   await p.setViewportSize({width,height:844});await p.getByRole('navigation',{name:'Watch pages'}).scrollIntoViewIfNeeded();
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Store overflow at '+width);
+ }
+ await p.goto(base+'/admin');
+ const tab=async name=>{if(await p.locator('.mobileNav').isVisible())await p.locator('.mobileNav').click(); await p.locator('aside').getByText(name,{exact:true}).click()};
+ await tab('Inventory');
+ const inventory=p.locator('.stockRecord');
+ assert.equal(await inventory.count(),12);
+ assert.equal(await p.locator('.stockRecord[data-listing-type="preorder"]').count(),0);
+ await p.getByRole('button',{name:'Next',exact:true}).click();
+ assert.equal(await inventory.count(),12);
+ await p.getByRole('button',{name:'Next',exact:true}).click();
+ assert.equal(await inventory.count(),1);
+ await tab('Pre-order listings');
+ assert.equal(await inventory.count(),5);
+ assert.equal(await p.getByRole('button',{name:'Mark as sold'}).count(),0);
+ assert.equal(await p.getByText('Inventory cost',{exact:true}).count(),0);
+ await p.getByLabel('Stock filter').selectOption('Fully booked');
+ assert.equal(await inventory.count(),1);
+ await p.getByLabel('Stock filter').selectOption('Available slots');
+ assert.equal(await inventory.count(),4);
+ await p.getByRole('button',{name:'Add pre-order listing'}).click();
+ assert.equal(await p.getByLabel('Listing type').inputValue(),'preorder');
+ await p.getByLabel('Available pre-order slots').waitFor();
+ await p.keyboard.press('Escape');
+ for(const width of [320,390,768,900,1024,1366]){
+   await p.setViewportSize({width,height:844});
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Admin overflow at '+width);
+ }
+ await tab('Pre-orders');
+ await p.getByRole('button',{name:'New order'}).waitFor();
+ assert.equal(await inventory.count(),0);
+ await tab('Inventory');
+ await p.getByRole('button',{name:'Add watch'}).click();
+ assert.equal(await p.getByLabel('Listing type').inputValue(),'in_stock');
+ await p.keyboard.press('Escape');
+ assert.deepEqual(errors,[]);
+ console.log('PASS 30 watches on 3 pages; page boundaries, filter reset, distinct stock/reservation lists and stats, create defaults, responsive widths');
+}finally{await browser.close()}
