@@ -15,10 +15,10 @@ try {
         { id: 3, item: 'Citizen', watch_id: 2, code: 'BD-CANCELLED', ordered: '2026-12-07', status: 'Cancelled', price: 8000, cost: 5000, balance: 8000, deposit: 1000, refund_amount: 700, retained_amount: 300, cancellation_reason: 'Customer cancelled' },
         { id: 4, item: 'Citizen', watch_id: 2, code: 'BD-PENDING', ordered: '2026-12-18', status: 'Pending', price: 8000, cost: 5000, balance: 8000, deposit: 0 },
     ];
-    const fixture = { watches: [watch, { ...watch, id: 2, brand: 'Citizen', model: 'Tsuyosa', listing_type: 'preorder', stock: 6, cost: 5000 }, { ...watch,id: 3, model: 'Sold out',stock:0 }], orders, expenses: [{ id: 1, date: '2026-12-15', amount: '1000', description: '=No formula injection' }, { id: 2, date: '2026-11-15', amount: 750, description: 'Shipping' }], posts: [] };
+    const fixture = { permissions:{dashboard:true}, watches: [watch, { ...watch, id: 2, brand: 'Citizen', model: 'Tsuyosa', listing_type: 'preorder', stock: 6, cost: 5000 }, { ...watch,id: 3, model: 'Sold out',stock:0 }], orders, expenses: [{ id: 1, date: '2026-12-15', amount: '1000', description: '=No formula injection' }, { id: 2, date: '2026-11-15', amount: 750, description: 'Shipping' }], posts: [] };
     await offline(p);
     const base = 'http://127.0.0.1:8010';
-    await p.route(base + '/records', r=>r.fulfill({json:fixture}));
+    await p.route(/\/records$/, r=>r.fulfill({json:fixture}));
     await p.goto(base + '/deployed12292026');
     await p.getByRole('button', {name:'Export to Excel'}).waitFor();
     async function download() {
@@ -77,7 +77,7 @@ try {
     assert.equal(all.Inventory.G6.value,24000);
 
     // Empty data still produces the three requested tabs with valid zero totals.
-    await p.route(base+'/records', r=>r.fulfill({json:{watches:[],orders:[],expenses:[],posts:[]}}));
+    await p.route(/\/records$/, r=>r.fulfill({json:{watches:[],orders:[],expenses:[],posts:[],permissions:{dashboard:true}}}));
     await p.reload();
     await p.getByRole('button',{name:'Export to Excel'}).waitFor();
     const empty = await download();

@@ -29,8 +29,8 @@ await offline(p);
         cost: 5000,
         code: "BD-TEST" + id,
     }));
-    await p.route("**/records", (r) =>
-        r.fulfill({ json: { watches, orders, expenses: [], posts: [] } }),
+    await p.route(/\/records$/, (r) =>
+        r.fulfill({ json: { watches, orders, expenses: [], posts: [], permissions:{dashboard:true} } }),
     );
     await p.goto("http://127.0.0.1:8010/deployed12292026");
     const top = p.locator(".modelRank").first();

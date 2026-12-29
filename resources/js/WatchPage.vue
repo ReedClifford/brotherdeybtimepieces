@@ -13,6 +13,7 @@ import {
 } from "lucide-vue-next";
 import Photo from "./Photo.vue";
 import WatchPrice from "./WatchPrice.vue";
+import { editionLabels, watchEdition } from "./watchEdition";
 const props = defineProps(["watch", "watches", "saved"]);
 const demoMode=document.querySelector('meta[name="bd-demo"]')?.content==="1";
 defineEmits(["order", "save"]);
@@ -128,7 +129,7 @@ function swipe(e) {
                 <div class="row">
                     <WatchPrice :watch="w"/><span class="badge" :class="{preorderBadge:isPreorder}">{{ isPreorder ? "Available for pre-order" : "In stock" }}</span>
                 </div>
-                <div class="productMeta"><span v-if="w.reference">Ref. {{w.reference}}</span><span v-if="w.condition">{{w.condition}}</span><span v-if="Number(w.limited_edition)" class="catalogEdition">Limited Edition</span><span>{{w.details}}</span></div>
+                <div class="productMeta"><span v-if="w.reference">Ref. {{w.reference}}</span><span v-if="w.condition">{{w.condition}}</span><span v-if="watchEdition(w) !== 'standard'" class="catalogEdition">{{editionLabels[watchEdition(w)]}}</span><span>{{w.details}}</span></div>
                 <div class="productActions">
                     <button v-if="isPreorder" class="pill primaryOrder" @click="$emit('order')">Request pre-order <ArrowRight/></button>
                     <div class="secondaryActions"><a :class="isPreorder ? 'outlineBtn' : 'pill'" :href="messengerUrl" target="_blank" rel="noopener noreferrer" @click="copyInquiry">Chat on Messenger <ArrowUpRight/></a><button class="outlineBtn" aria-label="Save watch" :aria-pressed="saved" @click="$emit('save')"><Heart :fill="saved?'black':'none'"/></button></div>
@@ -172,7 +173,7 @@ function swipe(e) {
                 <a v-for="o in others" :key="o.id" :href="'/watches/' + o.id"
                     ><Photo :w="o" /><small>{{ o.brand }}</small>
                     <h3>{{ o.model }}</h3>
-                    <span v-if="Number(o.limited_edition)" class="catalogEdition">Limited Edition</span><WatchPrice :watch="o"/></a
+                    <span v-if="watchEdition(o) !== 'standard'" class="catalogEdition">{{editionLabels[watchEdition(o)]}}</span><WatchPrice :watch="o"/></a
                 >
             </div>
         </section>

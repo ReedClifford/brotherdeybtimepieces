@@ -124,6 +124,7 @@ function closeAdmin() {
     modal.value.close();
 }
 function go(t) {
+    if (!visibleTabs.value.includes(t)) return;
     paymentFilter.value = "All";
     fulfillmentFilter.value = warrantyFilter.value = galleryFilter.value = "All";
     orderSort.value = "newest";
@@ -185,9 +186,10 @@ const months = computed(() =>
 );
 const peak = computed(() => Math.max(1, ...months.value.flatMap((m) => [m.total, m.expenses])));
 const db = ref(),
+    email = ref("admin@store.local"),
     password = ref(""),
     error = ref(""),
-    tab = ref("Dashboard"),
+    tab = ref("Inventory"),
     busy = ref(false),
     form = ref({}),
     modal = ref(),
@@ -203,10 +205,14 @@ const tabs = [
     "Sold Gallery",
 ];
 const money = (n) => "₱" + n.toLocaleString("en-PH");
+const canViewDashboard = computed(() => db.value?.permissions?.dashboard === true);
+const visibleTabs = computed(() => tabs.filter(t => t !== "Dashboard" || canViewDashboard.value));
 async function load() {
-    db.value = (
-        await axios.get("/records", { headers: { Accept: "application/json" } })
-    ).data;
+    const firstLoad = !db.value;
+    const data = (await axios.get("/records", { headers: { Accept: "application/json" } })).data;
+    db.value = data;
+    if (firstLoad || !visibleTabs.value.includes(tab.value))
+        tab.value = canViewDashboard.value ? "Dashboard" : "Inventory";
 }
 load()
     .catch((e) => {
@@ -243,11 +249,11 @@ const monthLabel = (key) =>
               year: "numeric",
           })
         : "All time";
-const rankedModels = computed(() => {
+function rankModels(watches, completedSales, month) {
     const models = new Map();
-    const inventory = new Map(db.value.watches.map((w) => [w.id, w]));
-    for (const sale of sales.value) {
-        if (!sale.sold.startsWith(salesMonth.value)) continue;
+    const inventory = new Map(watches.map((w) => [w.id, w]));
+    for (const sale of completedSales) {
+        if (!sale.sold.startsWith(month)) continue;
         // Use the invoice snapshot so edits to inventory don't change past sales.
         const key = sale.item.trim().replace(/\s+/g, " ").toLowerCase();
         if (!models.has(key))
@@ -269,7 +275,8 @@ const rankedModels = computed(() => {
             b.revenue - a.revenue ||
             a.name.localeCompare(b.name),
     );
-});
+}
+const rankedModels = computed(() => rankModels(db.value.watches, sales.value, salesMonth.value));
 const sum = (rows, key) => rows.reduce((s, r) => s + Number(r[key] ?? 0), 0);
 const cancelled = computed(()=>db.value.orders.filter(o=>o.status==="Cancelled"));
 const settlements = computed(()=>({refund:sum(cancelled.value,"refund_amount"), retained:sum(cancelled.value,"retained_amount"), unreconciled:cancelled.value.filter(o=>o.refund_amount==null && (o.deposit>0 || o.payments?.length)).length}));
@@ -381,6 +388,7 @@ function edit(name, row = {}) {
         form.value.stock ??= 1;
         form.value.condition ??= null;
         form.value.limited_edition = !!Number(row.limited_edition);
+        form.value.discontinued_model = !!Number(row.discontinued_model);
         form.value.original_price = row.id ? row.price : null;
         form.value.listing_type ??= tab.value === "Pre-order listings" ? "preorder" : "in_stock";
         if (row.id) form.value.expected_version = row.version;
@@ -546,7 +554,7 @@ function submit() {
             pictures.value.map((p) => p.path ?? images.push(p.file) - 1),
         );
         const body = { ...f, images, layout };
-        if (kind.value === "watch") { body.condition = f.condition ?? ""; body.limited_edition = Number(f.limited_edition); if (f.id) delete body.stock; }
+        if (kind.value === "watch") { body.condition = f.condition ?? ""; body.limited_edition = Number(f.limited_edition); body.discontinued_model = Number(f.discontinued_model); if (f.id) delete body.stock; }
         if (kind.value === "Transaction") body.published = Number(f.published);
         return save(
             kind.value === "watch" ? "watch" : "transaction-post",
@@ -569,18 +577,21 @@ function submit() {
 const print = () => window.print();
 const exporting = ref(false);
 async function download() {
-    if (exporting.value) return;
+    if (exporting.value || !canViewDashboard.value) return;
     exporting.value = true;
     try {
-        // Capture the selected reporting period before any asynchronous import.
+        // Capture filters before the authorized dashboard snapshot is requested.
+        const period = financePeriod.value, rankingPeriod = salesMonth.value;
+        const {data} = await axios.get("/dashboard/records");
+        const completed = data.orders.filter(o => o.sold);
         const report = buildExcelReport({
-            watches: db.value.watches,
-            sales: periodSales.value,
-            expenses: periodExpenses.value,
-            rankedModels: rankedModels.value,
-            cancelled: cancelled.value,
-            period: monthLabel(financePeriod.value),
-            rankingPeriod: monthLabel(salesMonth.value),
+            watches: data.watches,
+            sales: completed.filter(o => !period || o.sold.startsWith(period)),
+            expenses: data.expenses.filter(e => !period || e.date.startsWith(period)),
+            rankedModels: rankModels(data.watches, completed, rankingPeriod),
+            cancelled: data.orders.filter(o => o.status === "Cancelled"),
+            period: monthLabel(period),
+            rankingPeriod: monthLabel(rankingPeriod),
         });
         const write = (await import("write-excel-file/browser")).default;
         await write(report, { fontFamily: "Calibri", fontSize: 10 }).toFile("Brother-Deyb.xlsx");
@@ -596,9 +607,11 @@ async function download() {
         <div v-if="!ready">Loading…</div>
         <section v-else-if="!db" class="login">
             <a href="/" class="logo"><BrandIdentity/></a>
-            <form @submit.prevent="save('login', { password })">
+            <form @submit.prevent="save('login', { email, password })">
                 <small>Store management</small>
-                <h2>Admin sign in</h2>
+                <h2>Sign in</h2>
+                <label for="email">Email</label>
+                <input required id="email" type="email" placeholder="Account email" autocomplete="username" v-model.trim="email"/>
                 <label for="pass">Password</label>
                 <div class="relative">
                     <input
@@ -640,11 +653,11 @@ async function download() {
                 </div>
                 <small>Management</small>
                 <button
-                    v-for="(t, i) in tabs"
+                    v-for="t in visibleTabs" :key="t"
                     :aria-current="tab === t ? 'page' : null"
                     @click="go(t)"
                 >
-                    <component :is="icons[i]" /><span>{{ t }}</span><b v-if="t === 'Pre-orders' && pending">{{ pending }}</b>
+                    <component :is="icons[tabs.indexOf(t)]" /><span>{{ t }}</span><b v-if="t === 'Pre-orders' && pending">{{ pending }}</b>
                 </button>
                 <a class="storeLink" href="/"><Store />View store</a
                 ><button @click="save('logout', {})">
@@ -671,7 +684,7 @@ async function download() {
                 </button>
                 <button
                     class="pill"
-                    v-if="tab === 'Dashboard'"
+                    v-if="canViewDashboard && tab === 'Dashboard'"
                     :disabled="exporting"
                     @click="download"
                 >
@@ -707,7 +720,7 @@ async function download() {
                 </div>
             </div>
             <div v-if="['Dashboard','Sales & expenses'].includes(tab) && cancelled.length" class="settlementStrip"><div><strong>Cancellation settlements</strong><small>All time · excluded from sales and profit</small></div><div>Refunds recorded <b>{{money(settlements.refund)}}</b></div><div>Payments retained <b>{{money(settlements.retained)}}</b></div><button class="pill" @click="go('Pre-orders'); paymentFilter='Cancelled'">{{ settlements.unreconciled }} to reconcile <ArrowUpRight/></button></div>
-            <div v-if="tab === 'Dashboard'" class="overview">
+            <div v-if="canViewDashboard && tab === 'Dashboard'" class="overview">
                 <section>
                     <div class="row">
                         <div><h3>Monthly sales</h3><p class="chartScope">Last six months · all records</p></div>
@@ -749,7 +762,7 @@ async function download() {
                     <button @click="go('Warranty'); warrantyFilter='Expiring soon'"><span class="activityDot amber"></span>Warranties expiring <b>{{warrantyCounts['Expiring soon']}}</b><ArrowUpRight/></button>
                 </section>
             </div>
-            <section v-if="tab === 'Dashboard'" class="bestsellers">
+            <section v-if="canViewDashboard && tab === 'Dashboard'" class="bestsellers">
                 <div class="row flex-wrap gap-3">
                     <div>
                         <h3>Best-selling watches</h3>
@@ -910,7 +923,7 @@ async function download() {
                 </div>
                 <button
                     class="outlineBtn my-4"
-                    v-if="tab === 'Dashboard' && !db.orders.length"
+                    v-if="canViewDashboard && tab === 'Dashboard' && !db.orders.length"
                     @click="
                         go('Pre-orders');
                         edit('Sale');

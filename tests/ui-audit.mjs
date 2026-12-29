@@ -13,7 +13,7 @@ const orders=[
 {id:3,watch_id:4,item:"Cartier Santos 4",code:"BD-QA-CANCEL",status:"Cancelled",fulfillment_status:"Cancelled",ordered:"2026-12-03",customer:"QA Cancel",price:25000,balance:0,refund_amount:null,payments:[{kind:"Downpayment",amount:5000,paid_on:"2026-12-03"}]}];
 const expenses=[{id:1,date:"2026-12-02",description:"Shipping",amount:4000},{id:2,date:"2026-11-02",description:"Packaging",amount:500}];
 const posts=[{id:1,title:"Client collection",caption:"Collected in person",date:"2026-12-02",photo:"grid0",gallery:"[]",published:1},{id:2,title:"Upcoming story",caption:"Draft caption",date:"2026-12-03",photo:"grid1",gallery:"[]",published:0}];
-const records=()=>({watches,orders,expenses,posts});
+const records=()=>({watches,orders,expenses,posts,permissions:{dashboard:true}});
 const browser=await chromium.launch({channel:"chrome",headless:true});
 const p=await browser.newPage({viewport:{width:1366,height:900}});
 p.setDefaultTimeout(7000);
@@ -27,7 +27,7 @@ const overflow=async()=>{const over=await p.evaluate(()=>document.documentElemen
 await p.route(root+"/**",async r=>{
  const uri=new URL(r.request().url()).pathname;
  if(uri==="/"||uri==="/deployed12292026"||uri==="/track"||/^\/watches\/\d+$/.test(uri)) return r.fulfill({contentType:"text/html",body:html});
- if(uri==="/records") return r.fulfill({json:records()});
+ if(uri==="/records" || uri==="/dashboard/records") return r.fulfill({json:records()});
  if(uri==="/catalog") return r.fulfill({json:watches.filter(w=>w.stock>0).map(({cost,version,...w})=>w)});
  if(uri==="/transactions") return r.fulfill({json:posts.filter(p=>p.published)});
  if(uri==="/order"){const data=r.request().postDataJSON();submitted.push(data);return r.fulfill({json:{code:"BD-QA-PENDING"}})}

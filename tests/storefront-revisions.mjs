@@ -12,7 +12,7 @@ try {
     const watches = [
         {...common,id:1,model:'Limited Japan',price:12000,previous_price:15000,limited_edition:1,listing_type:'preorder'},
         {...common,id:2,model:'Standard Japan',price:16000,previous_price:14000,limited_edition:0,listing_type:'in_stock'},
-        {...common,id:3,model:'Limited Classic',price:13000,limited_edition:1,listing_type:'in_stock'}
+        {...common,id:3,model:'Discontinued Classic',price:13000,limited_edition:0,discontinued_model:1,listing_type:'in_stock'}
     ];
     const posts = [
         {id:1,title:'Facebook sale',caption:'Customer story',date:'2026-12-29',photo:'sequence/001.jpg',gallery:'[]',published:1,facebook_url:'https://www.facebook.com/example/posts/123'},
@@ -32,6 +32,10 @@ try {
     assert.equal(await p.locator('.catalogCard').count(),1);
     assert.match(await p.locator('.catalogCard del').innerText(),/15,000/);
     assert.match(await p.locator('.catalogCard .watchPrice strong').innerText(),/12,000/);
+    await p.getByLabel('Availability',{exact:true}).selectOption('');
+    await p.getByLabel('Edition',{exact:true}).selectOption('discontinued');
+    assert.equal(await p.locator('.catalogCard').count(),1);
+    assert.match(await p.locator('.catalogCard .catalogEdition').innerText(),/Discontinued Model/);
     await p.getByRole('button',{name:'Reset',exact:true}).click();
     assert.equal(await p.locator('.catalogCard').count(),3);
     assert.match(await p.locator('.catalogCard').nth(1).innerText(),/Price increased/);
@@ -76,7 +80,13 @@ try {
     assert.ok(await p.getByLabel('Facebook post link (optional)').evaluate(el=>el.checkValidity()));
     await p.getByRole('button',{name:'Close',exact:true}).click();
     await p.locator('aside').getByText('Inventory',{exact:true}).click();
-    await p.locator('.stockRecord').first().getByRole('button',{name:'Edit',exact:true}).click();
+    await p.getByRole('button',{name:'Add watch',exact:true}).click();
+    assert.equal(await p.getByLabel('Edition',{exact:true}).inputValue(),'standard');
+    await p.getByLabel('Edition',{exact:true}).selectOption({label:'Discontinued Model'});
+    assert.equal(await p.getByLabel('Edition',{exact:true}).inputValue(),'discontinued');
+    await p.getByRole('button',{name:'Close',exact:true}).click();
+    await p.locator('.stockRecord').filter({hasText:'Discontinued Classic'}).getByRole('button',{name:'Edit',exact:true}).click();
+    assert.equal(await p.getByLabel('Edition',{exact:true}).inputValue(),'discontinued');
     await p.getByLabel('Edition',{exact:true}).selectOption({label:'Limited Edition'});
     await p.getByRole('button',{name:'Close',exact:true}).click();
     console.log('PASS storefront revisions: filters, price changes, optional contact, Facebook links, warranty, English message, logo and About copy');

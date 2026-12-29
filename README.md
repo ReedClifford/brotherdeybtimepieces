@@ -97,3 +97,9 @@ The earlier separate SQLite demo files are retained as archives only. The previo
 With XAMPP MySQL running, back up the existing `brotherdeyb` database and run `php artisan migrate` in the project directory. The revision migration adds the optional Facebook URL to transaction posts and the limited-edition flag and previous selling price to watches. It does not reset existing inventory, orders or posts.
 
 Use Sold Gallery > Add/Edit post to supply or remove a Facebook post URL. Use Add/Edit watch > Edition to mark a limited edition. The storefront filters by edition and availability, and displays the previous price only once a selling price has actually changed. The approved logo is stored in `public/bd-logo-new.png`.
+
+## Store staff account
+
+Run `php artisan migrate` against the intended store database after backing it up. Then use `php artisan store:staff` to create `staff@store.local`, or `php artisan store:staff employee@example.com` to choose another email. The command prompts for a password and confirms it without displaying the password; it never changes an existing account.
+
+Sign in at the existing admin URL with the account email and password. The existing administrator retains full access; staff lands on Inventory and can manage all other sections, including Sales & expenses (cost and profit data), but cannot access the Dashboard or its Excel export. Ordinary users are not granted management permissions by this migration.

@@ -31,10 +31,11 @@ Route::get('/media', function (Request $request) {
 });
 Route::get('/watches/{id}', fn (int $id) => response()->view('store', [], DB::table('watches')->where('id', $id)->where('stock', '>', 0)->where('price', '>', 0)->exists() ? 200 : 404))->whereNumber('id');
 Route::view('/deployed12292026', 'store');
-Route::get('/catalog', fn () => DB::table('watches')->where('stock', '>', 0)->where('price', '>', 0)->get(['id', 'brand', 'model', 'price', 'details', 'photo', 'gallery', 'specifications', 'reference', 'condition', 'listing_type', 'limited_edition', 'previous_price']));
+Route::get('/catalog', fn () => DB::table('watches')->where('stock', '>', 0)->where('price', '>', 0)->get(['id', 'brand', 'model', 'price', 'details', 'photo', 'gallery', 'specifications', 'reference', 'condition', 'listing_type', 'limited_edition', 'discontinued_model', 'previous_price']));
 Route::post('/login', function (Request $r) {
-    $r->validate(['password' => 'required|string']);
-    abort_unless(Auth::attempt(['email' => 'admin@store.local', 'password' => $r->password, 'is_admin' => true]), 422, 'Incorrect password.');
+    $r->validate(['email' => 'nullable|email|max:255', 'password' => 'required|string']);
+    $email = Str::lower($r->input('email') ?: 'admin@store.local');
+    abort_unless(Auth::attemptWhen(['email' => $email, 'password' => $r->password], fn ($user) => $user->can('manage-store')), 422, 'Incorrect email or password.');
     $r->session()->regenerate();
 
     return ['ok' => true];
@@ -180,7 +181,12 @@ Route::middleware(['auth', 'can:manage-store'])->group(function () {
 
         return response()->json($order)->header('Cache-Control', 'private, no-store');
     });
-    Route::get('/records', fn () => response()->json(['posts' => DB::table('transaction_posts')->orderByDesc('date')->orderByDesc('id')->get(), 'watches' => DB::table('watches')->get(), 'orders' => OrderPayments::orders(), 'expenses' => DB::table('expenses')->orderByDesc('date')->get()])->header('Cache-Control', 'private, no-store'));
+    Route::get('/records', fn () => response()->json(['posts' => DB::table('transaction_posts')->orderByDesc('date')->orderByDesc('id')->get(), 'watches' => DB::table('watches')->get(), 'orders' => OrderPayments::orders(), 'expenses' => DB::table('expenses')->orderByDesc('date')->get(), 'permissions' => ['dashboard' => Auth::user()->can('view-dashboard')]])->header('Cache-Control', 'private, no-store'));
+    Route::get('/dashboard/records', fn () => response()->json([
+        'watches' => DB::table('watches')->get(),
+        'orders' => OrderPayments::orders(),
+        'expenses' => DB::table('expenses')->orderByDesc('date')->get(),
+    ])->header('Cache-Control', 'private, no-store'))->middleware('can:view-dashboard');
     Route::get('/stock-history/{id}', fn (int $id) => response()->json(DB::table('stock_movements')->where('watch_id', $id)->orderByDesc('id')->get())->header('Cache-Control', 'private, no-store'));
     Route::post('/stock/{id}', function (Request $r, int $id) {
         $d = $r->validate(['quantity' => 'required|integer|not_in:0|min:-999999999|max:999999999', 'reason' => 'required|string|max:150', 'expected_version' => 'required|integer|min:1']);
@@ -200,7 +206,12 @@ Route::middleware(['auth', 'can:manage-store'])->group(function () {
                 }
             }]]);
         } else {
-            $d += $r->validate(['limited_edition' => 'sometimes|boolean']);
+            $d += $r->validate(['limited_edition' => 'sometimes|boolean', 'discontinued_model' => 'sometimes|boolean']);
+            if ($r->boolean('discontinued_model')) {
+                $d['limited_edition'] = false;
+            } elseif ($r->boolean('limited_edition')) {
+                $d['discontinued_model'] = false;
+            }
         }
         $expectedVersion = isset($d['expected_version']) ? (int) $d['expected_version'] : null;
         unset($d['expected_version']);

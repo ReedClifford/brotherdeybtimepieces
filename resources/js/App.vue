@@ -1,6 +1,7 @@
 <script setup>
 import { requestKey } from "./requestKey";
 import Warranty from "./Warranty.vue";
+import { editionLabels, watchEdition } from "./watchEdition";
 import {
     ShieldCheck,
     ArrowUp,
@@ -190,7 +191,7 @@ const activeChips = computed(() =>
         ],
         [
             edition,
-            { limited: "Limited Edition", standard: "Standard edition" }[
+            editionLabels[
                 edition.value
             ],
         ],
@@ -280,9 +281,7 @@ const list = computed(() =>
                 (!brand.value || w.brand === brand.value) &&
                 (!condition.value || w.condition === condition.value) &&
                 (!listingType.value || w.listing_type === listingType.value) &&
-                (!edition.value ||
-                    (edition.value === "limited") ===
-                        !!Number(w.limited_edition)) &&
+                (!edition.value || edition.value === watchEdition(w)) &&
                 (!movement.value || watchMovement(w) === movement.value) &&
                 (!size.value ||
                     (caseSize(w) > 0 &&
@@ -671,6 +670,7 @@ const today = new Date().toLocaleDateString("sv-SE", {
                         <option value="">All editions</option>
                         <option value="limited">Limited Edition</option>
                         <option value="standard">Standard edition</option>
+                        <option value="discontinued">Discontinued Model</option>
                     </select></label
                 >
                 <label
@@ -802,9 +802,9 @@ const today = new Date().toLocaleDateString("sv-SE", {
                                 }}</span
                             >
                             <span
-                                v-if="Number(w.limited_edition)"
+                                v-if="watchEdition(w) !== 'standard'"
                                 class="catalogEdition"
-                                >Limited Edition</span
+                                >{{ editionLabels[watchEdition(w)] }}</span
                             >
                             <div class="row price">
                                 <WatchPrice :watch="w" /> <ArrowRight />

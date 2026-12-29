@@ -12,7 +12,7 @@ const watch={brand:'Seiko',model:'Presage',stock:1,id:1,listing_type:'preorder',
 const order={item:'Seiko Presage',customer:'Sample',id:1,status:'Pending',code:'BD-SAMPLE',ordered:'2026-12-01',price:25000,balance:25000}
 let posts=0
 await p.route(base+'/catalog',r=>r.fulfill({json:[watch]}))
-await p.route(base+'/records',r=>r.fulfill({json:{orders:[order],watches:[watch],expenses:[],posts:[]}}))
+await p.route(base+'/records',r=>r.fulfill({json:{orders:[order],watches:[watch],expenses:[],posts:[],permissions:{dashboard:true}}}))
 await p.route(base+'/manage/*',r=>{posts++;return r.fulfill({json:{}})})
 async function capture(name){
 await p.waitForTimeout(450)

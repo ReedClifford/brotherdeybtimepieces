@@ -2,9 +2,19 @@
 import { computed, ref } from 'vue';
 import { Camera, ImagePlus, X, ChevronLeft, ChevronRight, Plus, Watch, Info } from 'lucide-vue-next';
 import Photo from './Photo.vue';
+import { editionLabels, watchEdition } from './watchEdition';
 
 const props = defineProps({form:Object, pictures:Array, specifications:Array, brands:Array, busy:Boolean, photoError:String, fieldErrors:Object});
 const emit = defineEmits(['add-photos','remove-photo','set-cover','move-photo','clear-error']);
+const edition = computed({
+    get: () => watchEdition(props.form),
+    set: value => {
+        props.form.limited_edition = value === 'limited';
+        props.form.discontinued_model = value === 'discontinued';
+        emit('clear-error', 'limited_edition');
+        emit('clear-error', 'discontinued_model');
+    },
+});
 const picker = ref(null);
 const dragging = ref(false);
 const brandOptions = computed(() => [...new Set(props.brands.filter(Boolean))].sort((a,b)=>a.localeCompare(b)));
@@ -30,7 +40,7 @@ function drop(e){ dragging.value=false; if(!props.busy) emit('add-photos',Array.
           <label>Model <span aria-hidden="true">*</span><input required maxlength="150" aria-label="Model" placeholder="e.g. Presage Cocktail Time" v-model.trim="form.model" :aria-invalid="!!message('model')" @input="emit('clear-error','model')"/><span v-if="message('model')" class="editorError">{{message('model')}}</span></label>
           <label>Reference number<input maxlength="100" placeholder="e.g. SRPB43J1" v-model.trim="form.reference" @input="emit('clear-error','reference')"/><span v-if="message('reference')" class="editorError">{{message('reference')}}</span></label>
           <label>Condition<select v-model="form.condition" @change="emit('clear-error','condition')"><option :value="null">Not specified</option><option v-for="c in ['New','Like new','Pre-owned','Vintage']" :key="c">{{c}}</option></select><span v-if="message('condition')" class="editorError">{{message('condition')}}</span></label>
-          <label class="editorSpan">Edition<select aria-label="Edition" v-model="form.limited_edition" @change="emit('clear-error','limited_edition')"><option :value="false">Standard edition</option><option :value="true">Limited Edition</option></select><span v-if="message('limited_edition')" class="editorError">{{message('limited_edition')}}</span></label>
+          <label class="editorSpan">Edition<select aria-label="Edition" v-model="edition"><option v-for="(label, value) in editionLabels" :key="value" :value="value">{{label}}</option></select><span v-if="message('limited_edition') || message('discontinued_model')" class="editorError">{{message('limited_edition') || message('discontinued_model')}}</span></label>
           <label class="editorSpan">Short description <span aria-hidden="true">*</span><textarea required aria-label="Short description" rows="2" maxlength="150" placeholder="e.g. 40 mm · Automatic · Stainless steel" v-model.trim="form.details" :aria-invalid="!!message('details')" @input="emit('clear-error','details')"/><span class="editorCount">{{(form.details||'').length}} / 150</span><span v-if="message('details')" class="editorError">{{message('details')}}</span></label>
         </div>
       </section>

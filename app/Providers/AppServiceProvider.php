@@ -35,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
             // Local presentations use the regular app and compiled assets, not a stale Vite hot URL.
             \Illuminate\Support\Facades\Vite::useHotFile(storage_path('local-presentation-vite.hot'));
         }
-        \Illuminate\Support\Facades\Gate::define('manage-store', fn (\App\Models\User $user) => $user->is_admin === true);
+        \Illuminate\Support\Facades\Gate::define('manage-store', fn (\App\Models\User $user) => $user->is_admin === true || $user->is_staff === true);
+        \Illuminate\Support\Facades\Gate::define('view-dashboard', fn (\App\Models\User $user) => $user->is_admin === true);
     }
 }

@@ -12,7 +12,7 @@ try {
  const code='BD-1234567890123456';
  const errors=[];p.on('pageerror',e=>errors.push(String(e)));
  await offline(p);
- await p.route(base+'/records',r=>r.fulfill({json:{watches:[w,preorder],orders,expenses:[],posts:[]}}));
+ await p.route(base+'/records',r=>r.fulfill({json:{watches:[w,preorder],orders,expenses:[],posts:[],permissions:{dashboard:true}}}));
  await p.route(base+'/catalog',r=>r.fulfill({json:[w,preorder]}));
  let sent='';
  const getField=(body,key)=>body.match(new RegExp('name="'+key+'"\\r\\n\\r\\n([^\\r\\n]*)'))?.[1]??'';

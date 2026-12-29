@@ -41,7 +41,7 @@ class StoreIntegrityTest extends TestCase
         $this->getJson('/records')->assertOk()->assertJsonPath('watches.0.version', 1)->assertHeader('Cache-Control', 'no-store, private');
     }
 
-    public function test_login_only_authorizes_designated_admin(): void
+    public function test_password_only_login_requires_designated_admin(): void
     {
         User::factory()->create(['email' => 'admin@store.local']);
         $this->postJson('/login', ['password' => 'password'])->assertUnprocessable();
@@ -50,6 +50,27 @@ class StoreIntegrityTest extends TestCase
         $this->getJson('/records')->assertOk();
         $this->postJson('/logout')->assertOk();
         $this->getJson('/records')->assertUnauthorized();
+    }
+
+    public function test_staff_can_manage_store_but_cannot_access_dashboard_report(): void
+    {
+        $this->seed();
+        $staff = User::factory()->create(['email' => 'staff@store.local', 'is_staff' => true]);
+        User::factory()->create(['email' => 'regular@store.local']);
+        $this->postJson('/login', ['email' => 'regular@store.local', 'password' => 'password'])->assertUnprocessable();
+        $this->postJson('/login', ['email' => 'staff@store.local', 'password' => 'wrong'])->assertUnprocessable();
+        $this->postJson('/login', ['email' => 'staff@store.local', 'password' => 'password'])->assertOk();
+        $this->assertAuthenticatedAs($staff);
+        $this->getJson('/records')->assertOk()->assertJsonPath('permissions.dashboard', false);
+        $this->getJson('/dashboard/records')->assertForbidden();
+        $this->getJson('/stock-history/1')->assertOk();
+        $this->postJson('/expense', ['date'=>'2026-12-29','description'=>'Packaging','amount'=>100])->assertOk();
+        $this->assertDatabaseHas('expenses', ['description'=>'Packaging','amount'=>100]);
+        $this->postJson('/logout')->assertOk();
+        $this->getJson('/dashboard/records')->assertUnauthorized();
+        $this->admin();
+        $this->getJson('/records')->assertOk()->assertJsonPath('permissions.dashboard', true);
+        $this->getJson('/dashboard/records')->assertOk();
     }
 
     public function test_duplicate_and_retry_are_safe_and_price_is_confirmed(): void

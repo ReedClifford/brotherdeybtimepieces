@@ -18,7 +18,8 @@ export function glide(destination, complete, startAt = window.scrollY) {
                 document.documentElement.scrollHeight - innerHeight,
             ),
         );
-    const distance = Math.abs(end() - start);
+    const finish = end();
+    const distance = Math.abs(finish - start);
     const duration = Math.min(880, 280 + Math.sqrt(distance) * 11);
     const move = (top) => window.scrollTo({ top, behavior: "instant" });
     if (
@@ -66,9 +67,10 @@ export function glide(destination, complete, startAt = window.scrollY) {
         const t = Math.min(1, (now - began) / duration);
         // Smooth acceleration and deceleration, with zero velocity at either end.
         const eased = t * t * t * (10 + t * (-15 + 6 * t));
-        move(start + (end() - start) * eased);
+        move(start + (finish - start) * eased);
         if (t < 1) active.frame = requestAnimationFrame(tick);
         else {
+            move(end());
             cancelScroll();
             complete?.();
         }

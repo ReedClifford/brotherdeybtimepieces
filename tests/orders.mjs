@@ -30,6 +30,7 @@ await offline(p);
     const mock = (path, json) =>
         p.route(base + path, (r) => r.fulfill({ json }));
     await mock("/records", {
+        permissions:{dashboard:true},
         orders: [
             {
                 ...order,

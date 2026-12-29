@@ -10,7 +10,7 @@ await offline(p);
  const url='http://127.0.0.1:8010'
  await p.route('**/transactions',r=>r.fulfill({json:[1,2,3].map(id=>({id,title:'Test '+id,date:'2026-12-28',caption:'Sample',photo:'sequence/001.jpg',gallery:'["sequence/096.jpg"]'}))}))
  await p.route('**/catalog',r=>r.fulfill({json:[1,2,3,4].map(id=>({id,stock:1,brand:'Seiko',model:'Sample '+id,price:12300,details:'40 mm',photo:'sequence/001.jpg',gallery:'["sequence/096.jpg"]'}))}))
- await p.route('**/records',r=>r.fulfill({json:{orders:[],watches:[],expenses:[],posts:[]}}))
+ await p.route('**/records',r=>r.fulfill({json:{orders:[],watches:[],expenses:[],posts:[],permissions:{dashboard:true}}}))
  await p.goto(url+'/watches/1')
  await p.waitForSelector('.stage')
  await p.screenshot({path:'storage/qa-audit/new/product.png'})
