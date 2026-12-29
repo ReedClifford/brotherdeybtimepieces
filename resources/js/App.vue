@@ -1,5 +1,5 @@
 <script setup>
-import {requestKey} from "./requestKey";
+import { requestKey } from "./requestKey";
 import Warranty from "./Warranty.vue";
 import {
     ShieldCheck,
@@ -118,51 +118,143 @@ const admin = location.pathname.replace(/\/+$/, "") === "/deployed12292026",
     result = ref(),
     error = ref(""),
     busy = ref(false);
-const demoMode=document.querySelector('meta[name="bd-demo"]')?.content==="1";
+const demoMode =
+    document.querySelector('meta[name="bd-demo"]')?.content === "1";
 const loading = ref(true),
     copied = ref(false);
 function readSaved() {
-    try { const value=JSON.parse(localStorage.saved || "[]"); return Array.isArray(value) ? value.filter(Number.isInteger) : []; }
-    catch { return []; }
+    try {
+        const value = JSON.parse(localStorage.saved || "[]");
+        return Array.isArray(value) ? value.filter(Number.isInteger) : [];
+    } catch {
+        return [];
+    }
 }
-const caseSize = w => Number((w.details+" "+(w.specifications||"")).match(/(\d+(?:\.\d+)?)\s*mm/i)?.[1] || 0);
-const watchMovement = w => (w.specifications || "").match(/^Movement:\s*(.+)$/im)?.[1]?.trim() || "";
-const activeFilters = computed(() => [brand.value,priceMin.value,priceMax.value,condition.value,movement.value,size.value,listingType.value,edition.value].filter(v=>v!=="").length);
-const invalidPrice = computed(() => priceMin.value!=="" && priceMax.value!=="" && Number(priceMin.value)>Number(priceMax.value));
-const filterValues = computed(() => [...new Set(watches.value.map(watchMovement).filter(Boolean))].sort());
+const caseSize = (w) =>
+    Number(
+        (w.details + " " + (w.specifications || "")).match(
+            /(\d+(?:\.\d+)?)\s*mm/i,
+        )?.[1] || 0,
+    );
+const watchMovement = (w) =>
+    (w.specifications || "").match(/^Movement:\s*(.+)$/im)?.[1]?.trim() || "";
+const activeFilters = computed(
+    () =>
+        [
+            brand.value,
+            priceMin.value,
+            priceMax.value,
+            condition.value,
+            movement.value,
+            size.value,
+            listingType.value,
+            edition.value,
+        ].filter((v) => v !== "").length,
+);
+const invalidPrice = computed(
+    () =>
+        priceMin.value !== "" &&
+        priceMax.value !== "" &&
+        Number(priceMin.value) > Number(priceMax.value),
+);
+const filterValues = computed(() =>
+    [...new Set(watches.value.map(watchMovement).filter(Boolean))].sort(),
+);
 const collectionPageSize = 12;
 const catalogPage = ref(1);
 const catalogResults = ref(null);
 const aboutPhotoAvailable = ref(true);
-watch([query, brand, sort, saved, priceMin, priceMax, condition, movement, size, listingType, edition],()=>catalogPage.value=1);
-const activeChips = computed(()=> [
-    [brand, brand.value],
-    [condition, condition.value],
-    [listingType, {preorder:"Pre-order",in_stock:"In stock"}[listingType.value]],
-    [edition, {limited:"Limited Edition",standard:"Standard edition"}[edition.value]],
-    [movement, movement.value],
-    [size, {small:"Under 38 mm",medium:"38–41 mm",large:"Over 41 mm"}[size.value]],
-    [priceMin, priceMin.value!=="" ? "From "+money(Number(priceMin.value)) : ""],
-    [priceMax, priceMax.value!=="" ? "Up to "+money(Number(priceMax.value)) : ""],
-].filter(([_,label])=>label));
-const catalogPages = computed(()=>Math.max(1,Math.ceil(list.value.length/collectionPageSize)));
-const visibleWatches = computed(()=>list.value.slice((catalogPage.value-1)*collectionPageSize,catalogPage.value*collectionPageSize));
-const catalogStart = computed(()=>list.value.length ? (catalogPage.value-1)*collectionPageSize+1 : 0);
-const catalogEnd = computed(()=>Math.min(catalogPage.value*collectionPageSize,list.value.length));
-const pageNumbers = computed(()=>{
-    const total=catalogPages.value, current=catalogPage.value;
-    if(total<=5) return Array.from({length:total},(_,i)=>i+1);
-    const start=Math.max(2,Math.min(current-1,total-3)), end=Math.min(total-1,Math.max(current+1,4));
-    return [1,...(start>2?['start-gap']:[]),...Array.from({length:end-start+1},(_,i)=>start+i),...(end<total-1?['end-gap']:[]),total];
+watch(
+    [
+        query,
+        brand,
+        sort,
+        saved,
+        priceMin,
+        priceMax,
+        condition,
+        movement,
+        size,
+        listingType,
+        edition,
+    ],
+    () => (catalogPage.value = 1),
+);
+const activeChips = computed(() =>
+    [
+        [brand, brand.value],
+        [condition, condition.value],
+        [
+            listingType,
+            { preorder: "Pre-order", in_stock: "In stock" }[listingType.value],
+        ],
+        [
+            edition,
+            { limited: "Limited Edition", standard: "Standard edition" }[
+                edition.value
+            ],
+        ],
+        [movement, movement.value],
+        [
+            size,
+            { small: "Under 38 mm", medium: "38–41 mm", large: "Over 41 mm" }[
+                size.value
+            ],
+        ],
+        [
+            priceMin,
+            priceMin.value !== ""
+                ? "From " + money(Number(priceMin.value))
+                : "",
+        ],
+        [
+            priceMax,
+            priceMax.value !== ""
+                ? "Up to " + money(Number(priceMax.value))
+                : "",
+        ],
+    ].filter(([_, label]) => label),
+);
+const catalogPages = computed(() =>
+    Math.max(1, Math.ceil(list.value.length / collectionPageSize)),
+);
+const visibleWatches = computed(() =>
+    list.value.slice(
+        (catalogPage.value - 1) * collectionPageSize,
+        catalogPage.value * collectionPageSize,
+    ),
+);
+const catalogStart = computed(() =>
+    list.value.length ? (catalogPage.value - 1) * collectionPageSize + 1 : 0,
+);
+const catalogEnd = computed(() =>
+    Math.min(catalogPage.value * collectionPageSize, list.value.length),
+);
+const pageNumbers = computed(() => {
+    const total = catalogPages.value,
+        current = catalogPage.value;
+    if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
+    const start = Math.max(2, Math.min(current - 1, total - 3)),
+        end = Math.min(total - 1, Math.max(current + 1, 4));
+    return [
+        1,
+        ...(start > 2 ? ["start-gap"] : []),
+        ...Array.from({ length: end - start + 1 }, (_, i) => start + i),
+        ...(end < total - 1 ? ["end-gap"] : []),
+        total,
+    ];
 });
-async function goCatalogPage(n){
-    if(n<1 || n>catalogPages.value || n===catalogPage.value) return;
-    catalogPage.value=n;
+async function goCatalogPage(n) {
+    if (n < 1 || n > catalogPages.value || n === catalogPage.value) return;
+    catalogPage.value = n;
     await nextTick();
-    catalogResults.value?.scrollIntoView({block:'start',behavior:'instant'});
-    catalogResults.value?.focus({preventScroll:true});
+    catalogResults.value?.scrollIntoView({
+        block: "start",
+        behavior: "instant",
+    });
+    catalogResults.value?.focus({ preventScroll: true });
 }
-const removeChip = (field) => field.value="";
+const removeChip = (field) => (field.value = "");
 async function copyCode() {
     try {
         await navigator.clipboard.writeText(result.value.code);
@@ -188,9 +280,17 @@ const list = computed(() =>
                 (!brand.value || w.brand === brand.value) &&
                 (!condition.value || w.condition === condition.value) &&
                 (!listingType.value || w.listing_type === listingType.value) &&
-                (!edition.value || (edition.value === 'limited') === !!Number(w.limited_edition)) &&
+                (!edition.value ||
+                    (edition.value === "limited") ===
+                        !!Number(w.limited_edition)) &&
                 (!movement.value || watchMovement(w) === movement.value) &&
-                (!size.value || (caseSize(w)>0 && (size.value==='small' ? caseSize(w)<38 : size.value==='medium' ? caseSize(w)>=38 && caseSize(w)<=41 : caseSize(w)>41))) &&
+                (!size.value ||
+                    (caseSize(w) > 0 &&
+                        (size.value === "small"
+                            ? caseSize(w) < 38
+                            : size.value === "medium"
+                              ? caseSize(w) >= 38 && caseSize(w) <= 41
+                              : caseSize(w) > 41))) &&
                 (priceMin.value === "" || w.price >= Number(priceMin.value)) &&
                 (priceMax.value === "" || w.price <= Number(priceMax.value)) &&
                 [w.brand, w.model, w.details, w.reference, w.specifications]
@@ -200,31 +300,38 @@ const list = computed(() =>
         )
         .sort((a, b) => sort.value * (a.price - b.price)),
 );
-watch(catalogPages, n=>catalogPage.value=Math.min(catalogPage.value,n));
+watch(
+    catalogPages,
+    (n) => (catalogPage.value = Math.min(catalogPage.value, n)),
+);
 function toggle(id) {
     fav.value = fav.value.includes(id)
         ? fav.value.filter((i) => i !== id)
         : [...fav.value, id];
-    try { localStorage.saved = JSON.stringify(fav.value); } catch {}
+    try {
+        localStorage.saved = JSON.stringify(fav.value);
+    } catch {}
 }
 function reset() {
     saved.value = false;
     resetFilters();
 }
 function resetFilters() {
-    catalogPage.value=1;
+    catalogPage.value = 1;
     query.value = brand.value = sort.value = "";
-    priceMin.value = priceMax.value = condition.value = movement.value = size.value = "";
+    priceMin.value =
+        priceMax.value =
+        condition.value =
+        movement.value =
+        size.value =
+            "";
     listingType.value = edition.value = "";
     filters.value = menu.value = false;
 }
 const sequence = ref();
 function seek(fraction) {
     const track = document.querySelector(".track");
-    glide(
-        () =>
-            track.offsetTop + fraction * sequence.value.travel(),
-    );
+    glide(() => track.offsetTop + fraction * sequence.value.travel());
 }
 async function navigate(id, type, record = true) {
     menu.value = false;
@@ -278,7 +385,9 @@ function open(name, w) {
     result.value = null;
     copied.value = false;
     error.value = "";
-    data.value = w ? { watch_id: w.id, expected_price: w.price, request_key: requestKey() } : {};
+    data.value = w
+        ? { watch_id: w.id, expected_price: w.price, request_key: requestKey() }
+        : {};
     nextTick(() => {
         dialog.value.showModal();
         dialog.value.scrollTop = 0;
@@ -328,8 +437,7 @@ const today = new Date().toLocaleDateString("sv-SE", {
     <Admin v-if="admin" /><TrackingPage v-else-if="tracking" />
     <template v-else>
         <header class="row storebar" ref="bar">
-            <a href="/" @click.prevent="home" class="logo"><BrandIdentity/></a
-            >
+            <a href="/" @click.prevent="home" class="logo"><BrandIdentity /></a>
             <nav id="store-links" aria-label="Main" :class="{ shown: menu }">
                 <button
                     :aria-current="
@@ -364,7 +472,9 @@ const today = new Date().toLocaleDateString("sv-SE", {
                 >
             </nav>
             <div class="storeActions">
-                <a href="/track" class="trackNav" aria-label="Track order"><Package/><span>Track order</span></a>
+                <a href="/track" class="trackNav" aria-label="Track order"
+                    ><Package /><span>Track order</span></a
+                >
                 <button aria-label="Search" @click="jump('search')">
                     <Search /></button
                 ><button aria-label="Saved watches" @click="jump('saved')">
@@ -386,7 +496,7 @@ const today = new Date().toLocaleDateString("sv-SE", {
                     <Sequence ref="sequence" />
 
                     <div class="intro">
-                        <small>CRAFTMANSHIP · CHARACTER · DESIGN</small>
+                        <small>CRAFTSMANSHIP · CHARACTER · DESIGN</small>
                         <h1><span>BEYOND</span> <span>ORDINARY</span></h1>
                         <div class="heroActions">
                             <button class="pill white" @click="jump()">
@@ -395,7 +505,9 @@ const today = new Date().toLocaleDateString("sv-SE", {
                         </div>
                     </div>
                     <div class="row base">
-                        <span class="flex gap-3 items-center"><ArrowDown /> Scroll to explore</span>
+                        <span class="flex gap-3 items-center"
+                            ><ArrowDown /> Scroll to explore</span
+                        >
 
                         <div class="chapters">
                             <button
@@ -438,78 +550,369 @@ const today = new Date().toLocaleDateString("sv-SE", {
             </main>
         </template>
         <main v-else id="collection" class="collectionMain">
-            <div class="demoNotice" v-if="demoMode"><strong>Presentation catalogue</strong><span>Sample products, illustrative prices and images. No live inventory.</span></div>
+            <div class="demoNotice" v-if="demoMode">
+                <strong>Presentation catalogue</strong
+                ><span
+                    >Sample products, illustrative prices and images. No live
+                    inventory.</span
+                >
+            </div>
             <div class="row title">
-                <div><h2>{{ saved ? "Saved" : "Available" }} watches</h2><p v-if="saved" class="collectionSubtitle">Your personal shortlist.</p></div>
+                <div>
+                    <h2>{{ saved ? "Saved" : "Available" }} watches</h2>
+                    <p v-if="saved" class="collectionSubtitle">
+                        Your personal shortlist.
+                    </p>
+                </div>
                 <div class="collectionTools">
-                    <button class="outlineBtn" :aria-expanded="filters" @click="filters=!filters"><SlidersHorizontal/> Filters <span v-if="activeFilters" class="filterCount">{{activeFilters}}</span></button>
-                    <label class="outlineBtn relative">{{sort==1?'Price: low to high':sort==-1?'Price: high to low':'Sort by'}} <ChevronDown/><select aria-label="Sort by" class="absolute inset-0 opacity-0 cursor-pointer" v-model="sort"><option value="">Featured</option><option value="1">Price low to high</option><option value="-1">Price high to low</option></select></label>
+                    <button
+                        class="outlineBtn"
+                        :aria-expanded="filters"
+                        @click="filters = !filters"
+                    >
+                        <SlidersHorizontal /> Filters
+                        <span v-if="activeFilters" class="filterCount">{{
+                            activeFilters
+                        }}</span>
+                    </button>
+                    <label class="outlineBtn relative"
+                        >{{
+                            sort == 1
+                                ? "Price: low to high"
+                                : sort == -1
+                                  ? "Price: high to low"
+                                  : "Sort by"
+                        }}
+                        <ChevronDown /><select
+                            aria-label="Sort by"
+                            class="absolute inset-0 opacity-0 cursor-pointer"
+                            v-model="sort"
+                        >
+                            <option value="">Featured</option>
+                            <option value="1">Price low to high</option>
+                            <option value="-1">Price high to low</option>
+                        </select></label
+                    >
                 </div>
             </div>
             <div class="catalogSearch">
-                <label><Search/><input type="search" id="search" placeholder="Search watches" aria-label="Search watches" v-model="query"/></label>
-                <div class="brandChips" role="group" aria-label="Browse by brand"><button :aria-pressed="!brand" @click="brand=''">All brands</button><button v-for="b in [...new Set(watches.map(w=>w.brand))].sort()" :key="b" :aria-pressed="brand===b" @click="brand=b">{{b}}</button></div>
+                <label
+                    ><Search /><input
+                        type="search"
+                        id="search"
+                        placeholder="Search watches"
+                        aria-label="Search watches"
+                        v-model="query"
+                /></label>
+                <div
+                    class="brandChips"
+                    role="group"
+                    aria-label="Browse by brand"
+                >
+                    <button :aria-pressed="!brand" @click="brand = ''">
+                        All brands</button
+                    ><button
+                        v-for="b in [
+                            ...new Set(watches.map((w) => w.brand)),
+                        ].sort()"
+                        :key="b"
+                        :aria-pressed="brand === b"
+                        @click="brand = b"
+                    >
+                        {{ b }}
+                    </button>
+                </div>
             </div>
             <div class="catalogFilters" v-if="filters">
-                <label>Brand<select v-model="brand" aria-label="Brand"><option value="">All brands</option><option v-for="b in [...new Set(watches.map(w=>w.brand))].sort()" :key="b">{{b}}</option></select></label>
-                <label>Condition<select v-model="condition" aria-label="Condition"><option value="">All conditions</option><option v-for="c in ['New','Like new','Pre-owned','Vintage']" :key="c">{{c}}</option></select></label>
-                <label>Availability<select v-model="listingType" aria-label="Availability"><option value="">All availability</option><option value="in_stock">In stock</option><option value="preorder">Pre-order</option></select></label>
-                <label>Edition<select v-model="edition" aria-label="Edition"><option value="">All editions</option><option value="limited">Limited Edition</option><option value="standard">Standard edition</option></select></label>
-                <label>Movement<select v-model="movement" aria-label="Movement"><option value="">All movements</option><option v-for="m in filterValues" :key="m">{{m}}</option></select></label>
-                <label>Case size<select v-model="size" aria-label="Case size"><option value="">Any size</option><option value="small">Under 38 mm</option><option value="medium">38–41 mm</option><option value="large">Over 41 mm</option></select></label>
-                <label>Min. price (₱)<input type="number" min="0" placeholder="Any" v-model="priceMin"/></label>
-                <label>Max. price (₱)<input type="number" min="0" placeholder="Any" v-model="priceMax"/></label>
+                <label
+                    >Brand<select v-model="brand" aria-label="Brand">
+                        <option value="">All brands</option>
+                        <option
+                            v-for="b in [
+                                ...new Set(watches.map((w) => w.brand)),
+                            ].sort()"
+                            :key="b"
+                        >
+                            {{ b }}
+                        </option>
+                    </select></label
+                >
+                <label
+                    >Condition<select
+                        v-model="condition"
+                        aria-label="Condition"
+                    >
+                        <option value="">All conditions</option>
+                        <option
+                            v-for="c in [
+                                'New',
+                                'Like new',
+                                'Pre-owned',
+                                'Vintage',
+                            ]"
+                            :key="c"
+                        >
+                            {{ c }}
+                        </option>
+                    </select></label
+                >
+                <label
+                    >Availability<select
+                        v-model="listingType"
+                        aria-label="Availability"
+                    >
+                        <option value="">All availability</option>
+                        <option value="in_stock">In stock</option>
+                        <option value="preorder">Pre-order</option>
+                    </select></label
+                >
+                <label
+                    >Edition<select v-model="edition" aria-label="Edition">
+                        <option value="">All editions</option>
+                        <option value="limited">Limited Edition</option>
+                        <option value="standard">Standard edition</option>
+                    </select></label
+                >
+                <label
+                    >Movement<select v-model="movement" aria-label="Movement">
+                        <option value="">All movements</option>
+                        <option v-for="m in filterValues" :key="m">
+                            {{ m }}
+                        </option>
+                    </select></label
+                >
+                <label
+                    >Case size<select v-model="size" aria-label="Case size">
+                        <option value="">Any size</option>
+                        <option value="small">Under 38 mm</option>
+                        <option value="medium">38–41 mm</option>
+                        <option value="large">Over 41 mm</option>
+                    </select></label
+                >
+                <label
+                    >Min. price (₱)<input
+                        type="number"
+                        min="0"
+                        placeholder="Any"
+                        v-model="priceMin"
+                /></label>
+                <label
+                    >Max. price (₱)<input
+                        type="number"
+                        min="0"
+                        placeholder="Any"
+                        v-model="priceMax"
+                /></label>
                 <button class="outlineBtn" @click="resetFilters">Reset</button>
-                <p v-if="invalidPrice" role="alert">Maximum price must be at least the minimum.</p>
+                <p v-if="invalidPrice" role="alert">
+                    Maximum price must be at least the minimum.
+                </p>
             </div>
-            <div v-if="activeChips.length" class="activeChips" aria-label="Active filters"><button v-for="[field,label] in activeChips" :key="label" @click="removeChip(field)" :aria-label="'Remove filter '+label">{{label}} <X/></button></div>
-            <div class="catalogResults" ref="catalogResults" tabindex="-1"><span role="status">{{list.length ? "Showing "+catalogStart+"–"+catalogEnd+" of "+list.length+(list.length===1?" watch":" watches") : "0 watches"}}</span><button v-if="saved || activeFilters || query" @click="reset" class="underline">Show all watches</button></div>
+            <div
+                v-if="activeChips.length"
+                class="activeChips"
+                aria-label="Active filters"
+            >
+                <button
+                    v-for="[field, label] in activeChips"
+                    :key="label"
+                    @click="removeChip(field)"
+                    :aria-label="'Remove filter ' + label"
+                >
+                    {{ label }} <X />
+                </button>
+            </div>
+            <div class="catalogResults" ref="catalogResults" tabindex="-1">
+                <span role="status">{{
+                    list.length
+                        ? "Showing " +
+                          catalogStart +
+                          "–" +
+                          catalogEnd +
+                          " of " +
+                          list.length +
+                          (list.length === 1 ? " watch" : " watches")
+                        : "0 watches"
+                }}</span
+                ><button
+                    v-if="saved || activeFilters || query"
+                    @click="reset"
+                    class="underline"
+                >
+                    Show all watches
+                </button>
+            </div>
             <p v-if="loading" role="status">Loading watches…</p>
             <div v-else-if="!list.length" class="catalogEmpty">
                 <template v-if="error || saved">
-                    <h3>{{error?'Collection unavailable':'No saved watches'}}</h3>
-                    <p>{{error || 'Tap a heart to save a watch.'}}</p>
-                    <button class="outlineBtn" @click="error ? reloadPage() : reset()">{{error?'Try again':'Browse all watches'}}</button>
+                    <h3>
+                        {{
+                            error
+                                ? "Collection unavailable"
+                                : "No saved watches"
+                        }}
+                    </h3>
+                    <p>{{ error || "Tap a heart to save a watch." }}</p>
+                    <button
+                        class="outlineBtn"
+                        @click="error ? reloadPage() : reset()"
+                    >
+                        {{ error ? "Try again" : "Browse all watches" }}
+                    </button>
                 </template>
                 <template v-else>
                     <h3>Looking for a specific watch?</h3>
-                    <a class="pill catalogInquiry" href="https://m.me/BrotherDeybTimepiece" target="_blank" rel="noopener noreferrer"><MessageCircle/> Inquire on Messenger</a>
+                    <a
+                        class="pill catalogInquiry"
+                        href="https://m.me/BrotherDeybTimepiece"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        ><MessageCircle /> Inquire on Messenger</a
+                    >
                 </template>
             </div>
             <div class="catalogGrid">
-                <article v-for="w in visibleWatches" :key="w.id" class="relative catalogCard">
-                    <a class="block w-full text-left group" :href="'/watches/' + w.id">
-                        <Photo :w="w"/><div class="catalogInfo"><small>{{w.brand}}</small><h3>{{w.model}}</h3>
-                        <div v-if="w.reference" class="catalogReference">Ref. {{w.reference}}</div>
-                        <div class="details">{{w.details}}</div>
-                        <span v-if="w.condition" class="catalogCondition">{{w.condition}}</span><span class="catalogAvailability" :class="{preorder:w.listing_type === 'preorder'}">{{w.listing_type === 'preorder' ? 'Pre-order' : 'In stock'}}</span>
-                        <span v-if="Number(w.limited_edition)" class="catalogEdition">Limited Edition</span>
-                        <div class="row price"><WatchPrice :watch="w"/> <ArrowRight/></div></div>
+                <article
+                    v-for="w in visibleWatches"
+                    :key="w.id"
+                    class="relative catalogCard"
+                >
+                    <a
+                        class="block w-full text-left group"
+                        :href="'/watches/' + w.id"
+                    >
+                        <Photo :w="w" />
+                        <div class="catalogInfo">
+                            <small>{{ w.brand }}</small>
+                            <h3>{{ w.model }}</h3>
+                            <div v-if="w.reference" class="catalogReference">
+                                Ref. {{ w.reference }}
+                            </div>
+                            <div class="details">{{ w.details }}</div>
+                            <span v-if="w.condition" class="catalogCondition">{{
+                                w.condition
+                            }}</span><span
+                                class="catalogAvailability"
+                                :class="{
+                                    preorder: w.listing_type === 'preorder',
+                                }"
+                                >{{
+                                    w.listing_type === "preorder"
+                                        ? "Pre-order"
+                                        : "In stock"
+                                }}</span
+                            >
+                            <span
+                                v-if="Number(w.limited_edition)"
+                                class="catalogEdition"
+                                >Limited Edition</span
+                            >
+                            <div class="row price">
+                                <WatchPrice :watch="w" /> <ArrowRight />
+                            </div>
+                        </div>
                     </a>
-                    <button class="catalogHeart" aria-label="Save watch" :aria-pressed="fav.includes(w.id)" @click="toggle(w.id)"><Heart :fill="fav.includes(w.id)?'black':'none'"/></button>
+                    <button
+                        class="catalogHeart"
+                        aria-label="Save watch"
+                        :aria-pressed="fav.includes(w.id)"
+                        @click="toggle(w.id)"
+                    >
+                        <Heart :fill="fav.includes(w.id) ? 'black' : 'none'" />
+                    </button>
                 </article>
             </div>
-            <div v-if="catalogPages>1" class="catalogPagination" role="navigation" aria-label="Watch pages">
-                <span class="catalogPageInfo">Page {{catalogPage}} of {{catalogPages}}</span>
+            <div
+                v-if="catalogPages > 1"
+                class="catalogPagination"
+                role="navigation"
+                aria-label="Watch pages"
+            >
+                <span class="catalogPageInfo"
+                    >Page {{ catalogPage }} of {{ catalogPages }}</span
+                >
                 <div class="catalogPageControls">
-                    <button class="catalogPageArrow" aria-label="Previous page" :disabled="catalogPage===1" @click="goCatalogPage(catalogPage-1)"><ChevronLeft/><span>Previous</span></button>
-                    <template v-for="n in pageNumbers" :key="n"><span class="catalogPageEllipsis" v-if="typeof n==='string'" aria-hidden="true">…</span><button v-else class="catalogPageNumber" :aria-label="'Page '+n" :aria-current="catalogPage===n?'page':null" @click="goCatalogPage(n)">{{n}}</button></template>
-                    <button class="catalogPageArrow" aria-label="Next page" :disabled="catalogPage===catalogPages" @click="goCatalogPage(catalogPage+1)"><span>Next</span><ChevronRight/></button>
+                    <button
+                        class="catalogPageArrow"
+                        aria-label="Previous page"
+                        :disabled="catalogPage === 1"
+                        @click="goCatalogPage(catalogPage - 1)"
+                    >
+                        <ChevronLeft /><span>Previous</span>
+                    </button>
+                    <template v-for="n in pageNumbers" :key="n"
+                        ><span
+                            class="catalogPageEllipsis"
+                            v-if="typeof n === 'string'"
+                            aria-hidden="true"
+                            >…</span
+                        ><button
+                            v-else
+                            class="catalogPageNumber"
+                            :aria-label="'Page ' + n"
+                            :aria-current="catalogPage === n ? 'page' : null"
+                            @click="goCatalogPage(n)"
+                        >
+                            {{ n }}
+                        </button></template
+                    >
+                    <button
+                        class="catalogPageArrow"
+                        aria-label="Next page"
+                        :disabled="catalogPage === catalogPages"
+                        @click="goCatalogPage(catalogPage + 1)"
+                    >
+                        <span>Next</span><ChevronRight />
+                    </button>
                 </div>
             </div>
         </main>
         <Highlights />
         <Warranty />
         <footer id="about">
-            <section class="aboutEditorial" :class="{withoutImage:!aboutPhotoAvailable}" aria-labelledby="about-title">
-                <div class="aboutCopy"><div class="aboutIdentity"><BrandIdentity/></div>
-                    <h2 id="about-title">Selected with purpose.<br/><em>Worn with meaning.</em></h2>
-                    <p>Brother Deyb Timepiece brings together authentic, carefully selected timepieces, from exclusive Japan releases to limited editions and rare finds.</p>
-                    <p>Discover watches worth owning and collecting, with confidence in every transaction.</p>
-                    <a class="aboutContact" href="https://m.me/BrotherDeybTimepiece" target="_blank" rel="noopener noreferrer">Get in touch <ArrowRight/></a>
-                </div><div v-if="aboutPhotoAvailable" class="aboutImage"><img :src="'/about-seiko.png'" alt="Seiko 5 Sports GMT with black dial and steel bracelet" loading="lazy" @error="aboutPhotoAvailable=false"/></div>
+            <section
+                class="aboutEditorial"
+                :class="{ withoutImage: !aboutPhotoAvailable }"
+                aria-labelledby="about-title"
+            >
+                <div class="aboutCopy">
+                    <div class="aboutIdentity"><BrandIdentity /></div>
+                    <h2 id="about-title">
+                        Selected with purpose.<br /><em>Worn with meaning.</em>
+                    </h2>
+                    <p>
+                        Brother Deyb Timepiece brings together authentic,
+                        carefully selected timepieces, from exclusive Japan
+                        releases to limited editions and rare finds.
+                    </p>
+                    <p>
+                        Discover watches worth owning and collecting, with
+                        confidence in every transaction.
+                    </p>
+                    <a
+                        class="aboutContact"
+                        href="https://m.me/BrotherDeybTimepiece"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >Get in touch <ArrowRight
+                    /></a>
+                </div>
+                <div v-if="aboutPhotoAvailable" class="aboutImage">
+                    <img
+                        :src="'/about-seiko.png'"
+                        alt="Seiko 5 Sports GMT with black dial and steel bracelet"
+                        loading="lazy"
+                        @error="aboutPhotoAvailable = false"
+                    />
+                </div>
             </section>
-            <div class="aboutBottom"><span>Brother Deyb Timepieces</span><span>© {{new Date().getFullYear()}} Brother Deyb Timepieces</span></div>
+            <div class="aboutBottom">
+                <span>Brother Deyb Timepieces</span
+                ><span
+                    >© {{ new Date().getFullYear() }} Brother Deyb
+                    Timepieces</span
+                >
+            </div>
         </footer>
         <dialog
             class="sheetModal"
@@ -575,7 +978,10 @@ const today = new Date().toLocaleDateString("sv-SE", {
                         <div class="termsBox">
                             <strong>Downpayment required</strong>
                             <p>
-                                Use your tracking code to contact us on Messenger for the amount and payment instructions. Processing starts when we confirm payment.
+                                Use your tracking code to contact us on
+                                Messenger for the amount and payment
+                                instructions. Processing starts when we confirm
+                                payment.
                             </p>
                             <label
                                 ><input
@@ -676,5 +1082,3 @@ const today = new Date().toLocaleDateString("sv-SE", {
         </dialog>
     </template>
 </template>
-
-
