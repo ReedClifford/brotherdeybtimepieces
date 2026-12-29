@@ -19,7 +19,7 @@ try {
     await offline(p);
     const base = 'http://127.0.0.1:8010';
     await p.route(base + '/records', r=>r.fulfill({json:fixture}));
-    await p.goto(base + '/admin');
+    await p.goto(base + '/deployed12292026');
     await p.getByRole('button', {name:'Export to Excel'}).waitFor();
     async function download() {
         const waiting = p.waitForEvent('download');

@@ -28,7 +28,7 @@ try {
    return r.fulfill({json:{}});
  });
  await p.route(base+'/warranty',r=>r.fulfill({json:{item:orders[0].item,serial_number:orders[0].serial_number,start:orders[0].sold,end:orders[0].expires,coverage:'active',today:'2026-12-28'}}));
- await p.goto(base+'/admin');
+ await p.goto(base+'/deployed12292026');
  await p.locator('aside').getByText('Inventory',{exact:true}).click();
  const row=p.locator('.stockRecord');
  assert.equal(await row.count(),1);

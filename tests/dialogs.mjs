@@ -25,7 +25,7 @@ await p.evaluate(async()=>{const img=new Image();img.src='/grid.png';await img.d
 await capture('shop')
 await p.keyboard.press('Escape')
 await p.setViewportSize({width:1200,height:860})
-await p.goto(base+'/admin')
+await p.goto(base+'/deployed12292026')
 await p.locator('aside').getByText('Inventory').click()
 await p.getByText('Add watch',{exact:true}).click()
 await capture('watch')

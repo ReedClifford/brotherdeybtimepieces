@@ -32,7 +32,7 @@ await offline(p);
     await p.route("**/records", (r) =>
         r.fulfill({ json: { watches, orders, expenses: [], posts: [] } }),
     );
-    await p.goto("http://127.0.0.1:8010/admin");
+    await p.goto("http://127.0.0.1:8010/deployed12292026");
     const top = p.locator(".modelRank").first();
     await top.waitFor();
     assert.match(await top.innerText(), /Omega Classic/);

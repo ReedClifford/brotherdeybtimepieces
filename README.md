@@ -84,7 +84,7 @@ Start Apache and MySQL in XAMPP. The actual project database is `brotherdeyb`, m
 **START-LOCAL.cmd** (or the original **START-DEMO.cmd**) launches this same project against the normal local MySQL database, using the compiled frontend. It does not create a separate demonstration environment or insert data on startup.
 
 - Storefront: http://127.0.0.1:8011/
-- Admin: http://127.0.0.1:8011/admin
+- Admin: http://127.0.0.1:8011/deployed12292026
 
 The local catalogue contains 25 illustrative in-stock watch listings and five pre-order watch listings, with opening inventory records. In Inventory > Add/Edit watch > Listing type, select In stock for on-hand goods or Pre-order for reservation slots. The available quantity is the number of units or pre-order slots available. Zero availability hides the listing from the storefront. No sample orders, payment history, expenses, or gallery posts were inserted. Sample watch prices, costs, and illustrations are for presentation, not verified commercial inventory.
 

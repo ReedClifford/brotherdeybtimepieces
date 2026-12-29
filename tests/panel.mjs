@@ -5,7 +5,7 @@ try{
 const p=await b.newPage({viewport:{width:1440,height:920},deviceScaleFactor:.55})
 p.setDefaultTimeout(6500)
 p.on('pageerror',console.error)
-await p.goto('http://127.0.0.1:8010/admin')
+await p.goto('http://127.0.0.1:8010/deployed12292026')
 await p.getByPlaceholder('Password').fill(fs.readFileSync('storage/app/private/admin.txt','utf8').trim())
 await p.getByText('Sign in',{exact:true}).click()
 await p.waitForSelector('.metrics')

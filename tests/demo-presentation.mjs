@@ -37,7 +37,7 @@ try{
  await p.getByRole("button",{name:"Request pre-order"}).waitFor();
  assert.equal(await p.locator(".stage .photo div[style*='demo-watches.png']").count(),1);
  await p.screenshot({path:dir+"/product.png"});
- await p.goto(base+"/admin");
+ await p.goto(base+"/deployed12292026");
  await p.locator(".colorBars").waitFor();
  await p.getByText("Presentation mode",{exact:true}).waitFor();
  await p.screenshot({path:dir+"/dashboard.png"});

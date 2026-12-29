@@ -95,7 +95,7 @@ import Photo from "./Photo.vue";
 import WatchPrice from "./WatchPrice.vue";
 import BrandIdentity from "./BrandIdentity.vue";
 import Admin from "./Admin.vue";
-const admin = location.pathname === "/admin",
+const admin = location.pathname.replace(/\/+$/, "") === "/deployed12292026",
     watches = ref([]),
     fav = ref(readSaved()),
     query = ref(""),

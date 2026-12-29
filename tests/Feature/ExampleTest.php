@@ -16,4 +16,10 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(200);
     }
+
+    public function test_admin_is_available_only_at_the_new_path(): void
+    {
+        $this->get('/deployed12292026')->assertOk();
+        $this->get('/admin')->assertNotFound();
+    }
 }

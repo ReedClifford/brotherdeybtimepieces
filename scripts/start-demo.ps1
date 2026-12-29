@@ -37,7 +37,7 @@ if (!$SkipBuild) {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } elseif (!(Test-Path -LiteralPath 'public/build/manifest.json')) { throw 'Build assets missing. Run without -SkipBuild.' }
 Write-Host "Presentation storefront: http://127.0.0.1:$Port"
-Write-Host "Presentation admin: http://127.0.0.1:$Port/admin"
+Write-Host "Presentation admin: http://127.0.0.1:$Port/deployed12292026"
 Write-Host 'Demo-only admin password: BrotherDeybDemo2026!'
 if (!$PrepareOnly) {
     php artisan serve --host=127.0.0.1 --port=$Port --tries=1 --no-reload

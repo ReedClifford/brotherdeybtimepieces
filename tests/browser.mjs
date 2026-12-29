@@ -21,7 +21,7 @@ try {
     await p.locator("article a").first().click();
     await p.getByText("Request pre-order").click();
     await p.getByPlaceholder("Full name").waitFor();
-    await p.goto("http://127.0.0.1:8010/admin");
+    await p.goto("http://127.0.0.1:8010/deployed12292026");
     await p
         .getByPlaceholder("Password")
         .fill(fs.readFileSync("storage/app/private/admin.txt", "utf8").trim());

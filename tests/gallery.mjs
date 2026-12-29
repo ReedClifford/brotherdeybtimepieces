@@ -36,7 +36,7 @@ await offline(p);
  assert.ok(await p.locator('dialog.story[open]').evaluate(el=>el.getBoundingClientRect().left>=15))
  await p.getByLabel('Next picture').click()
  await p.locator('dialog[open] img[src="/sequence/096.jpg"]').waitFor()
- await p.goto(url+'/admin')
+ await p.goto(url+'/deployed12292026')
  await p.locator('.mobileNav').click()
  await p.locator('aside').getByText('Sold Gallery',{exact:true}).click()
  await p.getByText('Add gallery post').click()

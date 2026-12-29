@@ -22,7 +22,7 @@ try {
     if(attempt===1) return r.fulfill({status:422,json:{message:'The brand field is invalid.',errors:{brand:['Please check the brand.']}}});
     return r.fulfill({json:{}});
   });
-  await page.goto(base+'/admin');
+  await page.goto(base+'/deployed12292026');
   assert.equal(await page.title(),'Brother Deyb Timepieces');
   await page.locator('aside').getByText('Inventory',{exact:true}).click();
   await page.getByText('Add watch',{exact:true}).click();

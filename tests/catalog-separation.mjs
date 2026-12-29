@@ -37,7 +37,7 @@ try{
    await p.setViewportSize({width,height:844});await p.getByRole('navigation',{name:'Watch pages'}).scrollIntoViewIfNeeded();
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Store overflow at '+width);
  }
- await p.goto(base+'/admin');
+ await p.goto(base+'/deployed12292026');
  const tab=async name=>{if(await p.locator('.mobileNav').isVisible())await p.locator('.mobileNav').click(); await p.locator('aside').getByText(name,{exact:true}).click()};
  await tab('Inventory');
  const inventory=p.locator('.stockRecord');

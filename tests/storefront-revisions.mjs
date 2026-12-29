@@ -68,7 +68,7 @@ try {
     await p.goto(root);
     await p.locator('.storebar .approvedLogo').waitFor();
     await p.screenshot({path:'storage/qa-audit/revisions-home.png'});
-    await p.goto(root+'/admin');
+    await p.goto(root+'/deployed12292026');
     await p.locator('aside').getByText('Sold Gallery',{exact:true}).click();
     await p.getByRole('button',{name:'Edit post'}).first().click();
     assert.equal(await p.getByLabel('Facebook post link (optional)').inputValue(),posts[0].facebook_url);

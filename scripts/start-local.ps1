@@ -21,5 +21,5 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 Write-Host "Actual local storefront: http://127.0.0.1:$Port"
-Write-Host "Actual local admin: http://127.0.0.1:$Port/admin"
+Write-Host "Actual local admin: http://127.0.0.1:$Port/deployed12292026"
 php artisan serve --host=127.0.0.1 --port=$Port --tries=1 --no-reload

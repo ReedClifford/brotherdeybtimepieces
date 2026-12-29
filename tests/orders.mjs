@@ -103,7 +103,7 @@ await offline(p);
     await p.waitForTimeout(500);
     await p.screenshot({ path: "storage/qa-audit/new/tracking-demo.png", fullPage: true });
     assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
-    await p.goto(base + "/admin");
+    await p.goto(base + "/deployed12292026");
     const go = async (t) => {
         await p.locator(".mobileNav").click();
         await p.locator("aside").getByText(t).click();

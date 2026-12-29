@@ -30,7 +30,7 @@ Route::get('/media', function (Request $request) {
     return Storage::response($path, null, ['Cache-Control' => 'private, no-store']);
 });
 Route::get('/watches/{id}', fn (int $id) => response()->view('store', [], DB::table('watches')->where('id', $id)->where('stock', '>', 0)->where('price', '>', 0)->exists() ? 200 : 404))->whereNumber('id');
-Route::view('/admin', 'store');
+Route::view('/deployed12292026', 'store');
 Route::get('/catalog', fn () => DB::table('watches')->where('stock', '>', 0)->where('price', '>', 0)->get(['id', 'brand', 'model', 'price', 'details', 'photo', 'gallery', 'specifications', 'reference', 'condition', 'listing_type', 'limited_edition', 'previous_price']));
 Route::post('/login', function (Request $r) {
     $r->validate(['password' => 'required|string']);
