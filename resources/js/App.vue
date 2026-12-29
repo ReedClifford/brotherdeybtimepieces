@@ -733,8 +733,7 @@ const today = new Date().toLocaleDateString("sv-SE", {
                           list.length +
                           (list.length === 1 ? " watch" : " watches")
                         : "0 watches"
-                }}</span
-                ><button
+                }}</span><button
                     v-if="saved || activeFilters || query"
                     @click="reset"
                     class="underline"
@@ -907,10 +906,10 @@ const today = new Date().toLocaleDateString("sv-SE", {
                 </div>
             </section>
             <div class="aboutBottom">
-                <span>Brother Deyb Timepieces</span
+                <span>Brother Deyb Timepiece</span
                 ><span
                     >© {{ new Date().getFullYear() }} Brother Deyb
-                    Timepieces</span
+                    Timepiece</span
                 >
             </div>
         </footer>
