@@ -1505,3 +1505,50 @@ dialog.sheetModal.watchEditorModal{--space:24px;width:min(1080px,calc(100vw - 40
 .admin .logo .approvedLogo{width:162px;height:78px;mix-blend-mode:normal}
 .hero h1{font-size:5.7vw;letter-spacing:-.065em}
 @media(max-width:760px){.logo .approvedLogo{width:108px;height:44px}.hero h1{font-size:min(13vw,8svh)}.hero .intro small{letter-spacing:.17em;font-size:8px}}
+
+/* Storefront quote, FAQs and social profiles */
+.storebar{gap:22px}
+.storebar nav{position:static;transform:none;gap:clamp(12px,1.45vw,25px);font-size:13px}
+.storebar .logo,.storeActions{flex-shrink:0}
+.storebar nav .quoteNav{display:inline-flex;align-items:center;gap:7px;color:white;border:1px solid #555;border-radius:6px;padding:9px 12px}
+.quoteNav svg.lucide{width:16px;height:16px}
+.storebar nav .quoteNav:after{display:none}
+.storeMenuToggle{display:none}
+@media(max-width:1150px){
+ .storebar nav{display:none;position:absolute;top:100%;left:0;width:100%;transform:none}
+ .storebar nav.shown{display:grid;gap:6px;padding:14px var(--pad) 25px;background:#080808;box-shadow:0 20px 24px #0003;max-height:calc(100dvh - var(--bar));overflow-y:auto;justify-items:start}
+ .storeMenuToggle{display:inline-flex}
+}
+@media(max-width:760px){.storebar{gap:8px}.storebar nav.shown{font-size:14px}}
+.storeFaqs{display:grid;grid-template-columns:minmax(250px,.75fr) minmax(0,1.25fr);gap:clamp(24px,5vw,80px);padding:clamp(45px,7vw,100px) var(--pad);background:#f6f6f6;border-top:1px solid #e5e5e5;scroll-margin-top:0;outline:none}
+.faqIntro h2{font-size:clamp(29px,3.6vw,48px);line-height:1.05;letter-spacing:-.045em;font-weight:650;max-width:420px}
+.faqIntro p,.faqList>p{color:#666;margin:17px 0;font-size:14px;line-height:1.6}
+.faqIntro .outlineBtn{display:inline-flex;width:auto;gap:9px;background:white}
+.faqList{border-top:1px solid #d6d6d6;min-width:0}
+.faqList details{border-bottom:1px solid #d6d6d6;padding:0 4px}
+.faqList summary{display:flex;align-items:center;justify-content:space-between;gap:15px;list-style:none;padding:20px 0;font-size:15px;font-weight:600;cursor:pointer;overflow-wrap:anywhere}
+.faqList summary::-webkit-details-marker{display:none}
+.faqList summary svg{flex-shrink:0;transition:transform .2s}
+.faqList details[open] summary svg{transform:rotate(180deg)}
+.faqList details p{white-space:pre-wrap;overflow-wrap:anywhere;color:#555;line-height:1.7;padding:0 0 20px;font-size:14px}
+.storeSocials{flex-basis:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid #2b2b2b;color:#fff;font-size:14px;flex-wrap:wrap}
+.storeSocials>div{display:flex;gap:22px;flex-wrap:wrap}
+.storeSocials a{display:inline-flex;align-items:center;gap:6px;color:#ddd}.storeSocials a svg{width:13px;height:13px}
+@media(max-width:700px){.storeFaqs{grid-template-columns:1fr}.storeSocials{align-items:flex-start;flex-direction:column}.storeSocials>div{gap:16px}}
+.consignedTag{display:inline-flex!important;width:max-content;font-size:10px!important;font-weight:650;color:#704700!important;background:#fff3ce;padding:3px 7px;border-radius:5px;margin-top:3px}
+.contentSettings{display:grid;gap:20px;max-width:1050px}
+.contentSettingsCard{background:#fff;border:1px solid #e1e5e9;border-radius:12px;padding:20px;min-width:0}
+.contentSettingsCard h3{font-size:18px;font-weight:650;letter-spacing:-.02em}
+.contentSettingsCard p{color:#657180;font-size:13px;line-height:1.5;margin:6px 0 14px;overflow-wrap:anywhere}
+.socialSettingsForm,.faqEditor{display:grid;gap:14px}
+.contentSettingsCard label{display:grid;gap:6px;font-size:13px;font-weight:550;min-width:0}
+.contentSettingsCard input,.contentSettingsCard textarea{width:100%;min-width:0;border:1px solid #d5dbe0;border-radius:7px;padding:10px;outline-offset:2px;background:#fff;font-size:14px;font-weight:400}
+.contentSettingsCard .pill{justify-self:start}
+.faqEditor{margin:18px 0;background:#f7f8fa;padding:16px;border:1px solid #e1e5e9;border-radius:9px}
+.faqEditor h4,.faqAdminRow h4{font-weight:650;overflow-wrap:anywhere}
+.contentSettingsCard .faqPublish{display:flex;align-items:center;gap:9px}.faqPublish input{width:18px;height:18px}
+.faqAdminRow{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;padding:18px 0;border-bottom:1px solid #e5e7eb}.faqAdminRow>div:first-child{min-width:0}.faqAdminRow p{white-space:pre-wrap;margin-bottom:0}
+.faqAdminMeta{display:flex;gap:10px;margin-bottom:7px;color:#637180;font-size:11px}.faqAdminActions{display:flex;gap:7px;flex-shrink:0}.faqDelete{color:#ad3030}
+.faqPreviewLink{display:inline-flex;align-items:center;gap:6px;margin-top:15px;font-size:13px;text-decoration:underline}.faqPreviewLink svg{width:15px;height:15px}
+.contentSettingsError{color:#a02525;background:#fff1f1;border-radius:8px;padding:12px;overflow-wrap:anywhere}
+@media(max-width:650px){.contentSettingsCard{padding:14px}.faqAdminRow{flex-direction:column}.faqEditor{padding:12px}}

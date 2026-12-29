@@ -3,6 +3,7 @@ import {requestKey} from "./requestKey";
 import ArrivalDate from "./ArrivalDate.vue";
 import InventoryPanel from "./InventoryPanel.vue";
 import WatchEditor from "./WatchEditor.vue";
+import StorefrontContent from "./StorefrontContent.vue";
 import BrandIdentity from "./BrandIdentity.vue";
 import PaymentStatus from "./PaymentStatus.vue";
 import { confirmOrder, notifySaved, showError } from "./notifications";
@@ -34,6 +35,7 @@ import {
     CircleCheck,
     Wallet,
     ArrowRight,
+    MessageSquareText,
 } from "lucide-vue-next";
 import TrackingLink from "./TrackingLink.vue";
 const specifications = ref([]);
@@ -67,6 +69,7 @@ const icons = [
     ChartColumn,
     ShieldCheck,
     Images,
+    MessageSquareText,
 ];
 const nav = ref(false),
     show = ref(false),
@@ -203,6 +206,7 @@ const tabs = [
     "Sales & expenses",
     "Warranty",
     "Sold Gallery",
+    "FAQs & social links",
 ];
 const money = (n) => "₱" + n.toLocaleString("en-PH");
 const canViewDashboard = computed(() => db.value?.permissions?.dashboard === true);
@@ -387,6 +391,8 @@ function edit(name, row = {}) {
         photoError.value = ""; fieldErrors.value = {};
         form.value.stock ??= 1;
         form.value.condition ??= null;
+        form.value.collection ??= null;
+        form.value.consigned = !!Number(row.consigned);
         form.value.limited_edition = !!Number(row.limited_edition);
         form.value.discontinued_model = !!Number(row.discontinued_model);
         form.value.original_price = row.id ? row.price : null;
@@ -554,7 +560,7 @@ function submit() {
             pictures.value.map((p) => p.path ?? images.push(p.file) - 1),
         );
         const body = { ...f, images, layout };
-        if (kind.value === "watch") { body.condition = f.condition ?? ""; body.limited_edition = Number(f.limited_edition); body.discontinued_model = Number(f.discontinued_model); if (f.id) delete body.stock; }
+        if (kind.value === "watch") { body.condition = f.condition ?? ""; body.collection = f.collection ?? ""; body.consigned = Number(f.consigned); body.limited_edition = Number(f.limited_edition); body.discontinued_model = Number(f.discontinued_model); if (f.id) delete body.stock; }
         if (kind.value === "Transaction") body.published = Number(f.published);
         return save(
             kind.value === "watch" ? "watch" : "transaction-post",
@@ -673,7 +679,8 @@ async function download() {
                     "Pre-orders":"Follow payments, arrivals and handover.",
                     "Sales & expenses":"Review completed sales and operating costs.",
                     Warranty:"Find coverage records and upcoming expiries.",
-                    "Sold Gallery":"Manage the customer stories shown on your storefront."
+                    "Sold Gallery":"Manage the customer stories shown on your storefront.",
+                    "FAQs & social links":"Manage customer questions and social profiles."
                 })[tab] }}</p></div>
                 <button
                     v-if="tab === 'Sold Gallery'"
@@ -862,7 +869,7 @@ async function download() {
                 <button v-for="label in ['All','Published','Draft']" :key="label" :aria-pressed="galleryFilter===label" @click="galleryFilter=label"><Images/><span>{{label==='All'?'All posts':label}}<b>{{db.posts.filter(p=>label==='All'||(label==='Published')===!!p.published).length}}</b></span></button>
             </div>
             <div v-if="tab==='Sales & expenses'" class="workspaceSwitch" role="group" aria-label="Financial records"><button v-for="label in ['Sales','Expenses']" :aria-pressed="salesView===label" @click="salesView=label;query=''">{{label}} <span>{{label==='Sales'?periodSales.length:periodExpenses.length}}</span></button></div>
-            <div class="row tools" v-if="!['Inventory', 'Pre-order listings'].includes(tab)">
+            <div class="row tools" v-if="!['Inventory', 'Pre-order listings', 'FAQs & social links'].includes(tab)">
                 <select
                     v-if="tab === 'Inventory'"
                     v-model="available"
@@ -909,6 +916,7 @@ async function download() {
                     </article>
                 </div>
             </template>
+            <StorefrontContent v-else-if="tab === 'FAQs & social links'" />
             <InventoryPanel v-else-if="['Inventory','Pre-order listings'].includes(tab)" :key="tab" :watches="db.watches.filter(w=>tab==='Pre-order listings' ? w.listing_type==='preorder' : w.listing_type!=='preorder')" :preorder="tab==='Pre-order listings'" :initialFilter="available" @edit="edit('watch',$event)" @sale="edit('Mark as sold',$event)" @adjust="edit('Stock adjustment',$event)" @history="viewStockHistory"/>
             <template v-else>
                 <template v-if="tab === 'Sales & expenses' && salesView==='Expenses'">

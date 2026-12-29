@@ -1,0 +1,66 @@
+import { offline } from './offline-fixtures.mjs';
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+import { buildExcelReport } from '../resources/js/excelReport.js';
+
+const owned = { id: 1, brand: 'Seiko', model: 'Men Watch', collection: 'men', listing_type: 'in_stock', price: 15000, cost: 10000, stock: 2, version: 1, photo: 'grid0', details: '40 mm' };
+const consigned = { ...owned, id: 2, model: 'Ladies Watch', collection: 'ladies', stock: 3, consigned: 1 };
+const unisex = { ...owned, id: 3, model: 'Unisex Watch', collection: 'unisex', stock: 1, cost: 5000 };
+const watches = [owned, consigned, unisex];
+const report = buildExcelReport({ watches, sales: [{ item: consigned.model, price: 15000, cost: 10000, sold: '2026-12-30', code: 'BD-test' }], expenses: [], rankedModels: [], cancelled: [], period: 'All', rankingPeriod: 'All' });
+assert.equal(report[0].data[4][6].value, 0);
+assert.equal(report[0].data[4][8].value, 'Consigned');
+assert.equal(report[0].data[6][6].value, 25000);
+assert.equal(report[1].data[5][1].value, 5000);
+
+const browser = await chromium.launch({ channel: 'chrome' });
+try {
+    const p = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+    p.setDefaultTimeout(7000);
+    const errors = []; p.on('pageerror', e => errors.push(String(e)));
+    await offline(p, { catalog: watches, records: { watches, orders: [], expenses: [], posts: [] } });
+    const socials = { facebook: 'https://www.facebook.com/search/top?q=brother%20deyb%20timepiece', instagram: 'https://www.instagram.com/brother_deyb_timepiece/', tiktok: 'https://www.tiktok.com/@brother_deyb_timepiece' };
+    const faqs = [{ id: 1, question: 'How do I inquire?', answer: 'Message us directly.', sort_order: 1, published: 1 }];
+    await p.route('**/storefront/content', r => r.fulfill({ json: { socials, faqs } }));
+    await p.route('**/storefront/manage', r => r.fulfill({ json: { socials, faqs } }));
+    await p.route('**/storefront/faq', r => {
+        const d = r.request().postDataJSON(); assert.equal(d.question, 'New question'); assert.equal(d.published, true);
+        return r.fulfill({ json: { id: 2 } });
+    });
+    await p.goto('http://127.0.0.1:8010/#collection');
+    await p.locator('.catalogCard').first().waitFor();
+    await p.getByRole('button', {name:'Filters'}).click();
+    await p.getByLabel('Collection', {exact:true}).selectOption('ladies');
+    assert.equal(await p.locator('.catalogCard').count(), 1);
+    assert.match(await p.locator('.catalogCard').innerText(), /Ladies Watch/);
+    await p.getByRole('button', {name:"Remove filter Ladies' Collection"}).click();
+    assert.equal(await p.locator('.catalogCard').count(), 3);
+    const quote = p.getByRole('link', { name:'Get a quote' });
+    assert.match(await quote.getAttribute('href'), /^https:\/\/m\.me\/BrotherDeybTimepiece\?text=/);
+    await p.locator('nav').getByText('FAQs', {exact:true}).click();
+    await p.getByText('How do I inquire?', {exact:true}).click();
+    assert.equal(await p.getByText('Message us directly.', {exact:true}).isVisible(), true);
+    assert.equal(await p.getByRole('link',{name:'TikTok',exact:true}).getAttribute('href'), socials.tiktok);
+    await p.setViewportSize({ width:390, height:844 });
+    await p.getByRole('button',{name:'Menu',exact:true}).click();
+    assert.equal(await quote.isVisible(), true);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
+    await p.goto('http://127.0.0.1:8010/deployed12292026');
+    await p.setViewportSize({ width:1366,height:900 });
+    await p.locator('aside').getByText('Inventory',{exact:true}).click();
+    await p.locator('.consignedTag').waitFor();
+    assert.match(await p.locator('.stockSummary').innerText(), /25,000/);
+    await p.locator('.stockRecord').filter({hasText:'Ladies Watch'}).getByRole('button',{name:'Edit',exact:true}).click();
+    await p.getByLabel('Stock ownership').waitFor();
+    assert.equal(await p.getByLabel('Stock ownership').locator('option:checked').innerText(), 'Consigned');
+    assert.equal(await p.getByLabel('Collection',{exact:true}).inputValue(),'ladies');
+    await p.keyboard.press('Escape');
+    await p.locator('aside').getByText('FAQs & social links',{exact:true}).click();
+    await p.getByRole('button',{name:'Add FAQ'}).click();
+    await p.getByLabel('Question',{exact:true}).fill('New question');
+    await p.getByLabel('Answer',{exact:true}).fill('New answer');
+    await p.getByRole('button',{name:'Save FAQ'}).click();
+    await p.getByRole('heading',{name:'New question'}).waitFor();
+    assert.deepEqual(errors,[]);
+    console.log('PASS quote, collection filters, socials, FAQs, consigned editor, stock capital and export');
+} finally { await browser.close(); }

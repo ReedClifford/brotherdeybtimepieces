@@ -11,6 +11,7 @@ await p.route('http://127.0.0.1:8010/**',async r=>{
  if(uri==="/"||uri==="/deployed12292026"||uri==="/track"||/^\/watches\/\d+$/.test(uri))return r.fulfill({status:200,contentType:"text/html",body:html});
  if(uri==="/catalog")return r.fulfill({json:demo?.catalog||catalog});
  if(uri==="/transactions")return r.fulfill({json:demo?.posts||[]});
+ if(uri==="/storefront/content")return r.fulfill({json:demo?.content||{faqs:[],socials:{}}});
  const records = {permissions:{dashboard:true}, ...(demo?.records||{watches:catalog,orders:[],expenses:[],posts:[]})};
  if(uri==="/records")return r.fulfill({json:records});
  if(uri==="/dashboard/records")return records.permissions.dashboard ? r.fulfill({json:records}) : r.fulfill({status:403});

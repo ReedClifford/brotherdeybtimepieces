@@ -31,7 +31,11 @@ Route::get('/media', function (Request $request) {
 });
 Route::get('/watches/{id}', fn (int $id) => response()->view('store', [], DB::table('watches')->where('id', $id)->where('stock', '>', 0)->where('price', '>', 0)->exists() ? 200 : 404))->whereNumber('id');
 Route::view('/deployed12292026', 'store');
-Route::get('/catalog', fn () => DB::table('watches')->where('stock', '>', 0)->where('price', '>', 0)->get(['id', 'brand', 'model', 'price', 'details', 'photo', 'gallery', 'specifications', 'reference', 'condition', 'listing_type', 'limited_edition', 'discontinued_model', 'previous_price']));
+Route::get('/catalog', fn () => DB::table('watches')->where('stock', '>', 0)->where('price', '>', 0)->get(['id', 'brand', 'model', 'price', 'details', 'photo', 'gallery', 'specifications', 'reference', 'condition', 'listing_type', 'limited_edition', 'discontinued_model', 'previous_price', 'collection']));
+Route::get('/storefront/content', fn () => [
+    'faqs' => DB::table('store_faqs')->where('published', true)->orderBy('sort_order')->orderBy('id')->get(['id', 'question', 'answer']),
+    'socials' => DB::table('store_social_links')->where('id', 1)->first(['facebook', 'instagram', 'tiktok']),
+]);
 Route::post('/login', function (Request $r) {
     $r->validate(['email' => 'nullable|email|max:255', 'password' => 'required|string']);
     $email = Str::lower($r->input('email') ?: 'admin@store.local');
@@ -151,6 +155,36 @@ Route::post('/order', function (Request $r) {
 })->middleware('throttle:15,1');
 
 Route::middleware(['auth', 'can:manage-store'])->group(function () {
+    Route::get('/storefront/manage', fn () => response()->json([
+        'faqs' => DB::table('store_faqs')->orderBy('sort_order')->orderBy('id')->get(),
+        'socials' => DB::table('store_social_links')->where('id', 1)->first(['facebook', 'instagram', 'tiktok']),
+    ])->header('Cache-Control', 'private, no-store'));
+    Route::post('/storefront/socials', function (Request $r) {
+        $rules = [];
+        foreach (['facebook' => ['facebook.com', 'fb.com'], 'instagram' => ['instagram.com'], 'tiktok' => ['tiktok.com']] as $platform => $domains) {
+            $rules[$platform] = ['present', 'nullable', 'string', 'max:2048', 'url:https', function ($attribute, $value, $fail) use ($domains) {
+                $host = strtolower(parse_url($value, PHP_URL_HOST) ?? '');
+                foreach ($domains as $domain) {
+                    if ($host === $domain || str_ends_with($host, '.'.$domain)) return;
+                }
+                $fail('Enter a valid '.$attribute.' profile link.');
+            }];
+        }
+        DB::table('store_social_links')->updateOrInsert(['id' => 1], $r->validate($rules));
+        return ['ok' => true];
+    });
+    Route::post('/storefront/faq', function (Request $r) {
+        $data = $r->validate(['id' => 'nullable|integer|exists:store_faqs,id', 'question' => 'required|string|max:255', 'answer' => 'required|string|max:5000', 'sort_order' => 'required|integer|min:0|max:9999', 'published' => 'required|boolean']);
+        $id = $data['id'] ?? null;
+        unset($data['id']);
+        if ($id) DB::table('store_faqs')->where('id', $id)->update($data);
+        else $id = DB::table('store_faqs')->insertGetId($data);
+        return ['id' => $id];
+    });
+    Route::delete('/storefront/faq/{id}', function (int $id) {
+        abort_unless(DB::table('store_faqs')->where('id', $id)->delete(), 404);
+        return ['ok' => true];
+    })->whereNumber('id');
     Route::post('/sell', function (Request $r) {
         $data = $r->validate(['watch_id' => 'required|integer', 'price' => 'required|integer|min:1|max:999999999', 'customer' => 'nullable|string|max:120', 'contact' => 'nullable|string|max:150', 'expected_stock' => 'required|integer|min:1', 'expected_version' => 'nullable|integer|min:1', 'accept_loss' => 'nullable|boolean', 'serial_number' => 'nullable|string|max:100']);
         if (!empty($data['contact'])) $data['contact'] = OrderContact::normalize($data['contact']);
@@ -206,7 +240,7 @@ Route::middleware(['auth', 'can:manage-store'])->group(function () {
                 }
             }]]);
         } else {
-            $d += $r->validate(['limited_edition' => 'sometimes|boolean', 'discontinued_model' => 'sometimes|boolean']);
+            $d += $r->validate(['limited_edition' => 'sometimes|boolean', 'discontinued_model' => 'sometimes|boolean', 'collection' => 'sometimes|nullable|in:men,ladies,unisex', 'consigned' => 'sometimes|boolean']);
             if ($r->boolean('discontinued_model')) {
                 $d['limited_edition'] = false;
             } elseif ($r->boolean('limited_edition')) {

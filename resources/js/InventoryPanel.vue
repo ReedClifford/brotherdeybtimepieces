@@ -2,12 +2,13 @@
 import { computed, ref, watch } from "vue";
 import { Search, Watch as WatchPlaceholder, ChevronLeft, ChevronRight } from "lucide-vue-next";
 import Photo from "./Photo.vue";
+import { isConsigned, ownedStockCost } from './stockCapital';
 const props = defineProps({ watches: { type: Array, default: () => [] }, initialFilter: { type: String, default: "All" }, preorder: Boolean });
 defineEmits(["edit", "sale", "adjust", "history"]);
 const query=ref(""), stock=ref(props.initialFilter), brand=ref(""), sort=ref("recent"), page=ref(1);
 const money=n=>new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP",maximumFractionDigits:0}).format(Number(n)||0);
 const qty=w=>Number(w.stock)||0;
-const tally=computed(()=>({models:props.watches.length,units:props.watches.reduce((n,w)=>n+qty(w),0),out:props.watches.filter(w=>qty(w)===0).length,low:props.watches.filter(w=>qty(w)===1).length,value:props.watches.reduce((n,w)=>n+qty(w)*Number(w.cost),0)}));
+const tally=computed(()=>({models:props.watches.length,units:props.watches.reduce((n,w)=>n+qty(w),0),out:props.watches.filter(w=>qty(w)===0).length,low:props.watches.filter(w=>qty(w)===1).length,value:props.watches.reduce((n,w)=>n+ownedStockCost(w),0),consigned:props.watches.filter(isConsigned).reduce((n,w)=>n+qty(w),0)}));
 const statusFilters=computed(()=>props.preorder?["All","Available slots","Low slots","Fully booked"]:["All","In stock","Low stock","Sold out"]);
 const brands=computed(()=>[...new Set(props.watches.map(w=>w.brand).filter(Boolean))].sort());
 const result=computed(()=>props.watches.filter(w=>
@@ -33,7 +34,7 @@ function reset(){query.value=brand.value="";stock.value="All";sort.value="recent
       <div><span>{{preorder?'Listings':'Watch models'}}</span><strong>{{tally.models}}</strong></div>
       <div><span>{{preorder?'Reservation slots':'Units in stock'}}</span><strong>{{tally.units}}</strong></div>
       <div><span>{{preorder?'Fully booked':'Sold out'}}</span><strong>{{tally.out}}</strong></div>
-      <div v-if="!preorder"><span>Inventory cost</span><strong>{{money(tally.value)}}</strong></div>
+      <div v-if="!preorder"><span>Inventory cost</span><strong>{{money(tally.value)}}</strong><span>Revolving capital · {{tally.consigned}} consigned units excluded</span></div>
       <div v-else><span>Last slot</span><strong>{{tally.low}}</strong></div>
     </div>
 
@@ -51,7 +52,7 @@ function reset(){query.value=brand.value="";stock.value="All";sort.value="recent
         <thead><tr><th scope="col">Watch</th><th scope="col">{{preorder?'Slots':'Stock'}}</th><th scope="col">Unit cost</th><th scope="col">Selling price</th><th scope="col">Actions</th></tr></thead>
         <tbody>
           <tr v-for="w in visible" :key="w.id" class="stockRecord" :data-listing-type="preorder?'preorder':'in_stock'">
-            <td class="stockProduct"><div class="stockProductCell"><div class="stockThumb"><Photo :w="w"/></div><div><span>{{w.brand}}</span><strong>{{w.model}}</strong><small v-if="w.reference">Ref. {{w.reference}}</small><small v-if="w.condition">{{w.condition}}</small></div></div></td>
+            <td class="stockProduct"><div class="stockProductCell"><div class="stockThumb"><Photo :w="w"/></div><div><span>{{w.brand}}</span><strong>{{w.model}}</strong><small v-if="w.reference">Ref. {{w.reference}}</small><small v-if="w.condition">{{w.condition}}</small><span v-if="isConsigned(w)" class="consignedTag">Consigned</span><small v-if="w.collection">{{ {men:"Men's",ladies:"Ladies'",unisex:"Unisex"}[w.collection] }} collection</small></div></div></td>
             <td class="stockQty"><span class="mobileStockLabel">{{preorder?'Slots':'Stock'}}</span><strong class="stockStatus" :class="qty(w)===0?'empty':qty(w)===1?'low':preorder?'reservation':'available'">{{qty(w)===0?(preorder?'Fully booked':'Sold out'):qty(w)+(preorder?' slots':qty(w)===1?' unit':' units')}}</strong></td>
             <td class="stockMoney"><span class="mobileStockLabel">Unit cost</span>{{money(w.cost)}}</td>
             <td class="stockMoney stockPrice"><span class="mobileStockLabel">Selling price</span>{{money(w.price)}}</td>

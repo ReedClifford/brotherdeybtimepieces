@@ -1,6 +1,7 @@
 // Build a fresh, read-only-at-export snapshot from the admin's current records.
 // All originally exported financial sections are retained; reservation capacity is
 // deliberately not valued as physical inventory.
+import { isConsigned, ownedStockCost } from './stockCapital.js';
 const ink = '#162F46', pale = '#E8EFF5', grey = '#566577';
 const body = { fontSize: 10, alignVertical: 'center' };
 const text = value => ({ ...body, type: String, value: String(value ?? '') });
@@ -21,14 +22,14 @@ export function buildExcelReport({ watches, sales, expenses, rankedModels, cance
     const inventory = watches.filter(w => w.listing_type !== 'preorder');
     const preorder = watches.filter(w => w.listing_type === 'preorder');
     const inventoryRows = [
-        heading('Inventory | On-hand watches', 8),
-        note('Current stock snapshot • all on-hand watch models, including sold-out models', 8),
-        header(['Watch', 'Reference', 'Condition', 'Units in stock', 'Unit cost (PHP)', 'List price (PHP)', 'Stock cost (PHP)', 'Potential profit / unit (PHP)']),
+        heading('Inventory | On-hand watches', 9),
+        note('Current stock snapshot · consigned units excluded from owned stock cost.', 9),
+        header(['Watch', 'Reference', 'Condition', 'Units in stock', 'Unit cost (PHP)', 'List price (PHP)', 'Owned stock cost (PHP)', 'Potential profit / unit (PHP)', 'Ownership']),
         ...inventory.map((w, i) => striping([
             text(`${w.brand} ${w.model}`), identifier(w.reference), text(w.condition), number(w.stock), money(w.cost), money(w.price),
-            money(Number(w.stock) * Number(w.cost), `D${i+4}*E${i+4}`), money(Number(w.price)-Number(w.cost), `F${i+4}-E${i+4}`),
+            money(ownedStockCost(w), isConsigned(w) ? '0' : `D${i+4}*E${i+4}`), money(Number(w.price)-Number(w.cost), `F${i+4}-E${i+4}`), text(isConsigned(w) ? 'Consigned' : 'Owned'),
         ], i)),
-        total([text('Inventory totals'), null, null, number(sum(inventory, w => w.stock), sumFormula('D', 4, inventory.length)), null, null, money(sum(inventory, w => Number(w.stock) * Number(w.cost)), sumFormula('G', 4, inventory.length)), null]),
+        total([text('Inventory totals'), null, null, number(sum(inventory, w => w.stock), sumFormula('D', 4, inventory.length)), null, null, money(sum(inventory, ownedStockCost), sumFormula('G', 4, inventory.length)), null, null]),
     ];
 
     const expenseAmount = sum(expenses, e => e.amount);
@@ -59,7 +60,7 @@ export function buildExcelReport({ watches, sales, expenses, rankedModels, cance
         ...(sales.length ? [] : [note('No completed sales in this reporting period.', 7)]),
     ];
 
-    const sheets = [sheet('Inventory', inventoryRows, [42, 22, 19, 18, 21, 21, 23, 31]), sheet('Profit', profitRows, [43, 20, 28, 21, 24, 24, 23], 2), sheet('Expenses', expenseRows, [60, 19, 24])];
+    const sheets = [sheet('Inventory', inventoryRows, [42, 22, 19, 18, 21, 21, 23, 31, 20]), sheet('Profit', profitRows, [43, 20, 28, 21, 24, 24, 23], 2), sheet('Expenses', expenseRows, [60, 19, 24])];
     if (preorder.length) {
         const rows = [
             heading('Pre-order listings | Reservation capacity', 7),

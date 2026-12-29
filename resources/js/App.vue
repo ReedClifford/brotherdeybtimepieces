@@ -12,7 +12,7 @@ import {
 const activeSection = ref("");
 const bar = ref();
 let scrollFrame;
-const ids = ["collection", "transactions", "warranty", "about"];
+const ids = ["collection", "transactions", "warranty", "faqs", "about"];
 function highlight() {
     if (scrollFrame) return;
     scrollFrame = requestAnimationFrame(() => {
@@ -73,7 +73,7 @@ onMounted(() => {
     const section = location.hash.slice(1);
     if (!productId && section === "collection")
         jump(new URLSearchParams(location.search).get("view"));
-    else if (["transactions", "about", "warranty"].includes(section))
+    else if (["transactions", "about", "warranty", "faqs"].includes(section))
         navigate(section);
 });
 import Sequence from "./Sequence.vue";
@@ -107,6 +107,7 @@ const admin = location.pathname.replace(/\/+$/, "") === "/deployed12292026",
     priceMax = ref(""),
     condition = ref(""),
     listingType = ref(""),
+    collection = ref(""),
     edition = ref(""),
     movement = ref(""),
     size = ref(""),
@@ -123,6 +124,14 @@ const demoMode =
     document.querySelector('meta[name="bd-demo"]')?.content === "1";
 const loading = ref(true),
     copied = ref(false);
+const collectionLabels = { men: "Men's Collection", ladies: "Ladies' Collection", unisex: "Unisex Collection" };
+const quoteUrl = "https://m.me/BrotherDeybTimepiece?text=" + encodeURIComponent("Hi Brother Deyb! I'd like to request a quote for a specific watch.");
+const faqs = ref([]), socials = ref({}), contentLoading = ref(true), contentError = ref(false);
+const socialLabels = { facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok" };
+if (!admin && !tracking) axios.get('/storefront/content').then(({data}) => {
+    faqs.value = data.faqs || [];
+    socials.value = data.socials || {};
+}).catch(() => { contentError.value = true; }).finally(() => { contentLoading.value = false; });
 function readSaved() {
     try {
         const value = JSON.parse(localStorage.saved || "[]");
@@ -149,6 +158,7 @@ const activeFilters = computed(
             movement.value,
             size.value,
             listingType.value,
+            collection.value,
             edition.value,
         ].filter((v) => v !== "").length,
 );
@@ -177,6 +187,7 @@ watch(
         movement,
         size,
         listingType,
+        collection,
         edition,
     ],
     () => (catalogPage.value = 1),
@@ -185,6 +196,7 @@ const activeChips = computed(() =>
     [
         [brand, brand.value],
         [condition, condition.value],
+        [collection, collectionLabels[collection.value]],
         [
             listingType,
             { preorder: "Pre-order", in_stock: "In stock" }[listingType.value],
@@ -281,6 +293,7 @@ const list = computed(() =>
                 (!brand.value || w.brand === brand.value) &&
                 (!condition.value || w.condition === condition.value) &&
                 (!listingType.value || w.listing_type === listingType.value) &&
+                (!collection.value || w.collection === collection.value) &&
                 (!edition.value || edition.value === watchEdition(w)) &&
                 (!movement.value || watchMovement(w) === movement.value) &&
                 (!size.value ||
@@ -324,7 +337,7 @@ function resetFilters() {
         movement.value =
         size.value =
             "";
-    listingType.value = edition.value = "";
+    listingType.value = edition.value = collection.value = "";
     filters.value = menu.value = false;
 }
 const sequence = ref();
@@ -468,7 +481,8 @@ const today = new Date().toLocaleDateString("sv-SE", {
                     "
                     @click.prevent="navigate('about')"
                     >About</a
-                >
+                ><a href="#faqs" :aria-current="activeSection === 'faqs' ? 'location' : null" @click.prevent="navigate('faqs')">FAQs</a>
+                <a class="quoteNav" :href="quoteUrl" target="_blank" rel="noopener noreferrer" @click="menu = false" title="Get a quote for a specific watch on Messenger"><MessageCircle /> Get a quote</a>
             </nav>
             <div class="storeActions">
                 <a href="/track" class="trackNav" aria-label="Track order"
@@ -479,7 +493,7 @@ const today = new Date().toLocaleDateString("sv-SE", {
                 ><button aria-label="Saved watches" @click="jump('saved')">
                     <Heart :fill="fav.length ? 'white' : 'none'" /></button
                 ><button
-                    class="lg:hidden"
+                    class="storeMenuToggle"
                     aria-label="Menu"
                     aria-controls="store-links"
                     :aria-expanded="menu"
@@ -623,6 +637,7 @@ const today = new Date().toLocaleDateString("sv-SE", {
                 </div>
             </div>
             <div class="catalogFilters" v-if="filters">
+                <label>Collection<select v-model="collection" aria-label="Collection"><option value="">All collections</option><option v-for="(label,value) in collectionLabels" :key="value" :value="value">{{label}}</option></select></label>
                 <label
                     >Brand<select v-model="brand" aria-label="Brand">
                         <option value="">All brands</option>
@@ -868,6 +883,15 @@ const today = new Date().toLocaleDateString("sv-SE", {
         </main>
         <Highlights />
         <Warranty />
+        <section id="faqs" class="storeFaqs" aria-labelledby="faq-title">
+            <div class="faqIntro"><h2 id="faq-title">Frequently asked questions</h2><p>Need help with a watch or your order?</p><a :href="quoteUrl" target="_blank" rel="noopener noreferrer" class="outlineBtn"><MessageCircle /> Ask us on Messenger</a></div>
+            <div class="faqList">
+                <p v-if="contentLoading" role="status">Loading FAQs…</p>
+                <p v-else-if="contentError">FAQs are unavailable right now. Please message us for help.</p>
+                <p v-else-if="!faqs.length">Have a question? Send us a message and we’ll be happy to help.</p>
+                <details v-for="faq in faqs" :key="faq.id"><summary>{{ faq.question }} <ChevronDown /></summary><p>{{ faq.answer }}</p></details>
+            </div>
+        </section>
         <footer id="about">
             <section
                 class="aboutEditorial"
@@ -906,6 +930,7 @@ const today = new Date().toLocaleDateString("sv-SE", {
                 </div>
             </section>
             <div class="aboutBottom">
+                <div v-if="Object.values(socials).some(Boolean)" class="storeSocials"><strong>Follow us on social media</strong><div><a v-for="(label, platform) in socialLabels" v-show="socials[platform]" :key="platform" :href="socials[platform] || undefined" target="_blank" rel="noopener noreferrer">{{label}} <ArrowRight /></a></div></div>
                 <span>Brother Deyb Timepiece</span
                 ><span
                     >© {{ new Date().getFullYear() }} Brother Deyb
