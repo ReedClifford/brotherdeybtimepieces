@@ -1654,3 +1654,16 @@ dialog.sheetModal.watchEditorModal{--space:24px;width:min(1080px,calc(100vw - 40
 }
 @media(max-width:360px){.collectionShortcutGrid{grid-auto-columns:55%}.shortcutCopy strong{font-size:21px}.catalogInfo .price{font-size:14px}.catalogView{font-size:10px}.catalogMedia .catalogAvailability{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.collectionShortcut,.shortcutImage .photo>*,.catalogView{transition:none}.collectionShortcut:hover,.collectionShortcut:hover .shortcutImage .photo>*{transform:none}}
+
+/* Gallery preview stays within the watch card and loads only on interaction. */
+.catalogMedia.has-gallery{touch-action:pan-y pinch-zoom}
+.catalogMedia .catalogPreviewPhoto{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;margin:0;z-index:1;pointer-events:none}
+.catalogMedia .catalogAvailability{z-index:2}
+.catalogCard .catalogHeart{z-index:3}
+.catalogPhotoDots{position:absolute;z-index:2;bottom:9px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px 7px;background:#202020b8;border-radius:20px;pointer-events:none;backdrop-filter:blur(4px)}
+.catalogPhotoDots span{display:block;flex:none;width:5px;height:5px;background:#ffffff73;border-radius:50%;transition:background .22s,width .22s}
+.catalogPhotoDots span.active{width:12px;border-radius:8px;background:#fff}
+.cardPhotoFade-enter-active,.cardPhotoFade-leave-active{transition:opacity .28s ease}
+.cardPhotoFade-enter-from,.cardPhotoFade-leave-to{opacity:0}
+.catalogCard:hover .catalogMedia .photo>*{transform:scale(1.025)}
+@media(prefers-reduced-motion:reduce){.cardPhotoFade-enter-active,.cardPhotoFade-leave-active,.catalogPhotoDots span,.catalogCard .catalogMedia .photo>*{transition:none!important}.catalogCard:hover .catalogMedia .photo>*{transform:none}}
