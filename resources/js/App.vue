@@ -41,7 +41,8 @@ function closeMenu(e) {
 }
 function restore() {
     const id = location.hash.slice(1);
-    if (ids.includes(id))
+    if (id === 'collection' && !productId) jump(new URLSearchParams(location.search).get('view'), false);
+    else if (ids.includes(id))
         navigate(id, new URLSearchParams(location.search).get("view"), false);
     else glide(() => 0);
 }
@@ -94,6 +95,8 @@ import {
 } from "lucide-vue-next";
 import Photo from "./Photo.vue";
 import WatchPrice from "./WatchPrice.vue";
+import CatalogCard from "./CatalogCard.vue";
+import { caseSize, watchMovement } from "./watchInfo";
 import BrandIdentity from "./BrandIdentity.vue";
 import Admin from "./Admin.vue";
 const admin = location.pathname.replace(/\/+$/, "") === "/deployed12292026",
@@ -124,14 +127,97 @@ const demoMode =
     document.querySelector('meta[name="bd-demo"]')?.content === "1";
 const loading = ref(true),
     copied = ref(false);
-const collectionLabels = { men: "Men's Collection", ladies: "Ladies' Collection", unisex: "Unisex Collection" };
-const quoteUrl = "https://m.me/BrotherDeybTimepiece?text=" + encodeURIComponent("Hi Brother Deyb! I'd like to request a quote for a specific watch.");
-const faqs = ref([]), socials = ref({}), contentLoading = ref(true), contentError = ref(false);
-const socialLabels = { facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok" };
-if (!admin && !tracking) axios.get('/storefront/content').then(({data}) => {
-    faqs.value = data.faqs || [];
-    socials.value = data.socials || {};
-}).catch(() => { contentError.value = true; }).finally(() => { contentLoading.value = false; });
+const collectionLabels = {
+    men: "Men's Collection",
+    ladies: "Ladies' Collection",
+    unisex: "Unisex Collection",
+};
+const shortcuts = [
+    { key: 'men', title: "Men's Collection" },
+    { key: 'ladies', title: "Ladies' Collection" },
+    { key: 'limited', title: 'Limited Editions' },
+];
+const shortcutPhotos = computed(() => {
+    const used = new Set();
+    return Object.fromEntries(shortcuts.map(({key}) => {
+        const matches = watches.value.filter(w => w.photo && (key === 'limited' ? watchEdition(w) === 'limited' : w.collection === key));
+        const match = matches.find(w => !used.has(w.id)) || matches[0];
+        if (match) used.add(match.id);
+        return [key,match];
+    }));
+});
+const quickFilters = [
+    { key:'men', title:"Men's", field:collection, value:'men' },
+    { key:'ladies', title:"Ladies'", field:collection, value:'ladies' },
+    { key:'unisex', title:'Unisex', field:collection, value:'unisex' },
+    { key:'stock', title:'In stock', field:listingType, value:'in_stock' },
+    { key:'preorder', title:'Pre-order', field:listingType, value:'preorder' },
+    { key:'limited', title:'Limited Edition', field:edition, value:'limited' },
+];
+function toggleQuick(filter) {
+    filter.field.value = filter.field.value === filter.value ? '' : filter.value;
+    syncCollectionView();
+    revealResults();
+}
+const mediaQuery = matchMedia('(max-width: 760px)');
+const mobileFilters = ref(mediaQuery.matches), filterPanel = ref(null), filterTrigger = ref(null);
+const syncViewport = () => {
+    if (mobileFilters.value !== mediaQuery.matches && filters.value) {
+        if (filterPanel.value?.open) filterPanel.value.close();
+        filters.value = false;
+    }
+    mobileFilters.value = mediaQuery.matches;
+};
+onMounted(() => mediaQuery.addEventListener('change', syncViewport));
+onUnmounted(() => mediaQuery.removeEventListener('change', syncViewport));
+watch([filters, mobileFilters], async ([open, mobile]) => {
+    await nextTick();
+    if (!open || !filters.value || !filterPanel.value) return;
+    if (mobile && mobileFilters.value && !filterPanel.value.open) filterPanel.value.showModal();
+    else if (!mobile && !mobileFilters.value) {
+        const panel = filterPanel.value;
+        const offset = (bar.value?.offsetHeight || 0) + (document.querySelector('.catalogToolbar')?.offsetHeight || 0) + 12;
+        const rect = panel.getBoundingClientRect();
+        if (rect.top < offset || rect.top > innerHeight - 160) window.scrollTo({top:Math.max(0,rect.top+scrollY-offset),behavior:'instant'});
+    }
+});
+function closeFilters() {
+    if (filterPanel.value?.open) filterPanel.value.close();
+    filters.value = false;
+    nextTick(() => filterTrigger.value?.focus({preventScroll:true}));
+}
+function applyFilters() {
+    closeFilters();
+    syncCollectionView();
+    revealResults();
+}
+const quoteUrl =
+    "https://m.me/BrotherDeybTimepiece?text=" +
+    encodeURIComponent(
+        "Hi Brother Deyb! I'd like to request a quote for a specific watch.",
+    );
+const faqs = ref([]),
+    socials = ref({}),
+    contentLoading = ref(true),
+    contentError = ref(false);
+const socialLabels = {
+    facebook: "Facebook",
+    instagram: "Instagram",
+    tiktok: "TikTok",
+};
+if (!admin && !tracking)
+    axios
+        .get("/storefront/content")
+        .then(({ data }) => {
+            faqs.value = data.faqs || [];
+            socials.value = data.socials || {};
+        })
+        .catch(() => {
+            contentError.value = true;
+        })
+        .finally(() => {
+            contentLoading.value = false;
+        });
 function readSaved() {
     try {
         const value = JSON.parse(localStorage.saved || "[]");
@@ -140,14 +226,23 @@ function readSaved() {
         return [];
     }
 }
-const caseSize = (w) =>
-    Number(
-        (w.details + " " + (w.specifications || "")).match(
-            /(\d+(?:\.\d+)?)\s*mm/i,
-        )?.[1] || 0,
-    );
-const watchMovement = (w) =>
-    (w.specifications || "").match(/^Movement:\s*(.+)$/im)?.[1]?.trim() || "";
+function readRecent() {
+    try {
+        const data = JSON.parse(localStorage.getItem('bd-recent-watches') || '[]');
+        return Array.isArray(data) ? data.filter(Number.isInteger).slice(0, 8) : [];
+    } catch { return []; }
+}
+const recentIds = ref(readRecent());
+const recentWatches = computed(() => recentIds.value.map(id => watches.value.find(w => w.id === id)).filter(w => w && w.id !== productId).slice(0,4));
+function clearRecent() {
+    recentIds.value = [];
+    try { localStorage.removeItem('bd-recent-watches'); } catch {}
+}
+watch(current, w => {
+    if (!w) return;
+    recentIds.value = [w.id, ...recentIds.value.filter(id => id !== w.id)].slice(0,8);
+    try { localStorage.setItem('bd-recent-watches', JSON.stringify(recentIds.value)); } catch {}
+});
 const activeFilters = computed(
     () =>
         [
@@ -201,12 +296,7 @@ const activeChips = computed(() =>
             listingType,
             { preorder: "Pre-order", in_stock: "In stock" }[listingType.value],
         ],
-        [
-            edition,
-            editionLabels[
-                edition.value
-            ],
-        ],
+        [edition, editionLabels[edition.value]],
         [movement, movement.value],
         [
             size,
@@ -267,7 +357,22 @@ async function goCatalogPage(n) {
     });
     catalogResults.value?.focus({ preventScroll: true });
 }
-const removeChip = (field) => (field.value = "");
+const removeChip = (field) => { field.value = ""; syncCollectionView(); };
+function syncCollectionView() {
+    if (productId || location.hash !== '#collection') return;
+    const view = saved.value ? 'saved' : collection.value || (edition.value==='limited'?'limited':listingType.value==='preorder'?'preorder':'');
+    const url = new URL(location.href);
+    if (view) url.searchParams.set('view',view);
+    else url.searchParams.delete('view');
+    if (url.href !== location.href) history.replaceState(null,'',url);
+}
+async function revealResults() {
+    await nextTick();
+    const el = catalogResults.value;
+    if (!el) return;
+    const offset = (bar.value?.offsetHeight || 0) + (document.querySelector('.catalogToolbar')?.offsetHeight || 0) + 12;
+    if (el.getBoundingClientRect().top < offset) glide(() => el.getBoundingClientRect().top + scrollY - offset);
+}
 async function copyCode() {
     try {
         await navigator.clipboard.writeText(result.value.code);
@@ -324,9 +429,14 @@ function toggle(id) {
         localStorage.saved = JSON.stringify(fav.value);
     } catch {}
 }
-function reset() {
+function reset(record = true) {
     saved.value = false;
     resetFilters();
+    if (record !== false && location.hash === '#collection') {
+        const url = new URL(location.href);
+        url.searchParams.delete('view');
+        history.replaceState(null, '', url);
+    }
 }
 function resetFilters() {
     catalogPage.value = 1;
@@ -338,6 +448,7 @@ function resetFilters() {
         size.value =
             "";
     listingType.value = edition.value = collection.value = "";
+    if (filterPanel.value?.open) filterPanel.value.close();
     filters.value = menu.value = false;
 }
 const sequence = ref();
@@ -347,6 +458,10 @@ function seek(fraction) {
 }
 async function navigate(id, type, record = true) {
     menu.value = false;
+    if (id !== 'collection' && filters.value) {
+        if (filterPanel.value?.open) filterPanel.value.close();
+        filters.value = false;
+    }
     await nextTick();
     const section = document.getElementById(id);
     if (!section) return;
@@ -355,11 +470,12 @@ async function navigate(id, type, record = true) {
     if (type) url.searchParams.set("view", type);
     else url.searchParams.delete("view");
     if (record && url.href !== location.href) history.pushState(null, "", url);
+    const target = id === 'collection' && type ? document.getElementById('catalog-browse') || section : section;
     glide(
         () =>
-            section.getBoundingClientRect().top +
+            target.getBoundingClientRect().top +
             scrollY -
-            bar.value.offsetHeight,
+            bar.value.offsetHeight - (target === section ? 0 : 12),
         () => {
             const focus =
                 type === "search" ? document.getElementById("search") : section;
@@ -378,15 +494,17 @@ function home() {
     if (location.hash) history.pushState(null, "", "/");
     glide(() => 0);
 }
-function jump(type) {
+function jump(type, record = true) {
     if (productId) {
         location.href = "/" + (type ? "?view=" + type : "") + "#collection";
         return;
     }
-    reset();
+    reset(false);
     saved.value = type === "saved";
-    filters.value = type === "search";
-    navigate("collection", type);
+    if (['men','ladies','unisex'].includes(type)) collection.value = type;
+    if (type === 'limited') edition.value = 'limited';
+    if (type === 'preorder') listingType.value = 'preorder';
+    navigate("collection", type, record);
 }
 function open(name, w) {
     if (w && w.listing_type !== "preorder") return;
@@ -451,21 +569,28 @@ const today = new Date().toLocaleDateString("sv-SE", {
         <header class="row storebar" ref="bar">
             <a href="/" @click.prevent="home" class="logo"><BrandIdentity /></a>
             <nav id="store-links" aria-label="Main" :class="{ shown: menu }">
+                <span class="navGroupLabel">Shop</span>
                 <button
                     :aria-current="
                         activeSection === 'collection' ? 'location' : null
                     "
                     @click="jump()"
                 >
-                    Watches</button
-                ><a
+                    Watches <ChevronRight class="navArrow"/></button>
+                <div class="mobileShopLinks">
+                    <button v-for="entry in shortcuts" :key="entry.key" @click="jump(entry.key)">{{entry.title}} <ChevronRight/></button>
+                    <button @click="jump('unisex')">Unisex Collection <ChevronRight/></button>
+                    <button @click="jump('preorder')">Pre-orders <ChevronRight/></button>
+                </div>
+                <span class="navGroupLabel">Discover &amp; support</span>
+                <a
                     href="#transactions"
                     :aria-current="
                         activeSection === 'transactions' ? 'location' : null
                     "
                     @click.prevent="navigate('transactions')"
                 >
-                    Transactions</a
+                    Transactions <ChevronRight class="navArrow"/></a
                 ><a
                     href="#warranty"
                     :aria-current="
@@ -473,16 +598,30 @@ const today = new Date().toLocaleDateString("sv-SE", {
                     "
                     @click.prevent="navigate('warranty')"
                 >
-                    Warranty checker</a
+                    Warranty checker <ChevronRight class="navArrow"/></a
                 ><a
                     href="#about"
                     :aria-current="
                         activeSection === 'about' ? 'location' : null
                     "
                     @click.prevent="navigate('about')"
-                    >About</a
-                ><a href="#faqs" :aria-current="activeSection === 'faqs' ? 'location' : null" @click.prevent="navigate('faqs')">FAQs</a>
-                <a class="quoteNav" :href="quoteUrl" target="_blank" rel="noopener noreferrer" @click="menu = false" title="Get a quote for a specific watch on Messenger"><MessageCircle /> Get a quote</a>
+                    >About <ChevronRight class="navArrow"/></a
+                ><a
+                    href="#faqs"
+                    :aria-current="activeSection === 'faqs' ? 'location' : null"
+                    @click.prevent="navigate('faqs')"
+                    >FAQs <ChevronRight class="navArrow"/></a
+                >
+                <a class="mobileTrackLink" href="/track" @click="menu=false">Track your order <ChevronRight/></a>
+                <a
+                    class="quoteNav"
+                    :href="quoteUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    @click="menu = false"
+                    title="Get a quote for a specific watch on Messenger"
+                    ><MessageCircle /> Get a quote</a
+                >
             </nav>
             <div class="storeActions">
                 <a href="/track" class="trackNav" aria-label="Track order"
@@ -509,7 +648,7 @@ const today = new Date().toLocaleDateString("sv-SE", {
                     <Sequence ref="sequence" />
 
                     <div class="intro">
-                        <small>CRAFTSMANSHIP · CHARACTER · DESIGN</small>
+                        <small>CRAFTSMANSHIP · CHARACTER · PRECISION </small>
                         <h1><span>BEYOND</span> <span>ORDINARY</span></h1>
                         <div class="heroActions">
                             <button class="pill white" @click="jump()">
@@ -570,17 +709,63 @@ const today = new Date().toLocaleDateString("sv-SE", {
                     inventory.</span
                 >
             </div>
-            <div class="row title">
+            <section v-if="!saved" class="collectionShortcuts" aria-label="Shop by collection">
+                <div class="collectionIntro"><h2>Explore our collections</h2></div>
+                <div class="collectionShortcutGrid">
+                    <button v-for="entry in shortcuts" :key="entry.key" class="collectionShortcut" :class="['shortcut-'+entry.key, {'has-photo':!!shortcutPhotos[entry.key]}]" :aria-pressed="entry.key === 'limited' ? edition==='limited' : collection===entry.key" @click="jump(entry.key)">
+                        <div v-if="shortcutPhotos[entry.key]" class="shortcutImage" aria-hidden="true"><Photo :w="shortcutPhotos[entry.key]"/></div>
+                        <div v-else class="shortcutBackdrop" aria-hidden="true"></div>
+                        <div class="shortcutCopy"><strong>{{entry.title}}</strong><div class="shortcutLink">Shop collection <ArrowRight/></div></div>
+                    </button>
+                </div>
+            </section>
+            <div id="catalog-browse" class="row title catalogTitle">
                 <div>
-                    <h2>{{ saved ? "Saved" : "Available" }} watches</h2>
+                    <h2>{{ saved ? 'Saved watches' : collectionLabels[collection] || (edition === 'limited' ? 'Limited Editions' : listingType === 'preorder' ? 'Pre-order watches' : 'Available watches') }}</h2>
                     <p v-if="saved" class="collectionSubtitle">
                         Your personal shortlist.
                     </p>
                 </div>
+            </div>
+            <div class="catalogSearch">
+                <label
+                    ><Search /><input
+                        type="search"
+                        id="search"
+                        placeholder="Search watches"
+                        aria-label="Search watches"
+                        v-model="query"
+                    /><button v-if="query" type="button" aria-label="Clear search" @click="query=''" class="searchClear"><X/></button></label>
+                <div
+                    class="brandChips"
+                    role="group"
+                    aria-label="Browse by brand"
+                >
+                    <button :aria-pressed="!brand" @click="brand = ''">
+                        All brands</button
+                    ><button
+                        v-for="b in [
+                            ...new Set(watches.map((w) => w.brand)),
+                        ].sort()"
+                        :key="b"
+                        :aria-pressed="brand === b"
+                        @click="brand = b"
+                    >
+                        {{ b }}
+                    </button>
+                </div>
+            </div>
+            <div class="catalogToolbar" aria-label="Collection filters and sorting">
+                <div class="quickFilters" role="group" aria-label="Quick filters">
+                    <button :aria-pressed="!activeFilters && !saved && !query" @click="reset(); revealResults()">All watches</button>
+                    <button v-for="filter in quickFilters" :key="filter.key" :aria-pressed="filter.field.value===filter.value" @click="toggleQuick(filter)">{{filter.title}}</button>
+                </div>
                 <div class="collectionTools">
                     <button
                         class="outlineBtn"
+                        ref="filterTrigger"
                         :aria-expanded="filters"
+                        aria-controls="catalog-filter-panel"
                         @click="filters = !filters"
                     >
                         <SlidersHorizontal /> Filters
@@ -608,36 +793,24 @@ const today = new Date().toLocaleDateString("sv-SE", {
                     >
                 </div>
             </div>
-            <div class="catalogSearch">
+            <component :is="mobileFilters ? 'dialog' : 'div'" v-if="filters" ref="filterPanel" id="catalog-filter-panel" class="catalogFilterPanel" :class="{mobileFilterSheet:mobileFilters}" aria-label="Filter watches" @cancel.prevent="closeFilters" @click.self="mobileFilters && closeFilters()">
+                <div class="filterPanelHead"><h3>Filter watches</h3><button type="button" aria-label="Close filters" @click="closeFilters"><X/></button></div>
+                <div class="catalogFilters">
                 <label
-                    ><Search /><input
-                        type="search"
-                        id="search"
-                        placeholder="Search watches"
-                        aria-label="Search watches"
-                        v-model="query"
-                /></label>
-                <div
-                    class="brandChips"
-                    role="group"
-                    aria-label="Browse by brand"
-                >
-                    <button :aria-pressed="!brand" @click="brand = ''">
-                        All brands</button
-                    ><button
-                        v-for="b in [
-                            ...new Set(watches.map((w) => w.brand)),
-                        ].sort()"
-                        :key="b"
-                        :aria-pressed="brand === b"
-                        @click="brand = b"
+                    >Collection<select
+                        v-model="collection"
+                        aria-label="Collection"
                     >
-                        {{ b }}
-                    </button>
-                </div>
-            </div>
-            <div class="catalogFilters" v-if="filters">
-                <label>Collection<select v-model="collection" aria-label="Collection"><option value="">All collections</option><option v-for="(label,value) in collectionLabels" :key="value" :value="value">{{label}}</option></select></label>
+                        <option value="">All collections</option>
+                        <option
+                            v-for="(label, value) in collectionLabels"
+                            :key="value"
+                            :value="value"
+                        >
+                            {{ label }}
+                        </option>
+                    </select></label
+                >
                 <label
                     >Brand<select v-model="brand" aria-label="Brand">
                         <option value="">All brands</option>
@@ -718,11 +891,12 @@ const today = new Date().toLocaleDateString("sv-SE", {
                         placeholder="Any"
                         v-model="priceMax"
                 /></label>
-                <button class="outlineBtn" @click="resetFilters">Reset</button>
                 <p v-if="invalidPrice" role="alert">
                     Maximum price must be at least the minimum.
                 </p>
-            </div>
+                </div>
+                <div class="filterPanelActions"><button class="outlineBtn" @click="resetFilters(); syncCollectionView(); revealResults()">Reset</button><button class="pill" @click="applyFilters" :disabled="invalidPrice">Show {{ list.length }} {{list.length === 1 ? 'watch' : 'watches'}}</button></div>
+            </component>
             <div
                 v-if="activeChips.length"
                 class="activeChips"
@@ -786,55 +960,7 @@ const today = new Date().toLocaleDateString("sv-SE", {
                 </template>
             </div>
             <div class="catalogGrid">
-                <article
-                    v-for="w in visibleWatches"
-                    :key="w.id"
-                    class="relative catalogCard"
-                >
-                    <a
-                        class="block w-full text-left group"
-                        :href="'/watches/' + w.id"
-                    >
-                        <Photo :w="w" />
-                        <div class="catalogInfo">
-                            <small>{{ w.brand }}</small>
-                            <h3>{{ w.model }}</h3>
-                            <div v-if="w.reference" class="catalogReference">
-                                Ref. {{ w.reference }}
-                            </div>
-                            <div class="details">{{ w.details }}</div>
-                            <span v-if="w.condition" class="catalogCondition">{{
-                                w.condition
-                            }}</span><span
-                                class="catalogAvailability"
-                                :class="{
-                                    preorder: w.listing_type === 'preorder',
-                                }"
-                                >{{
-                                    w.listing_type === "preorder"
-                                        ? "Pre-order"
-                                        : "In stock"
-                                }}</span
-                            >
-                            <span
-                                v-if="watchEdition(w) !== 'standard'"
-                                class="catalogEdition"
-                                >{{ editionLabels[watchEdition(w)] }}</span
-                            >
-                            <div class="row price">
-                                <WatchPrice :watch="w" /> <ArrowRight />
-                            </div>
-                        </div>
-                    </a>
-                    <button
-                        class="catalogHeart"
-                        aria-label="Save watch"
-                        :aria-pressed="fav.includes(w.id)"
-                        @click="toggle(w.id)"
-                    >
-                        <Heart :fill="fav.includes(w.id) ? 'black' : 'none'" />
-                    </button>
-                </article>
+                <CatalogCard v-for="w in visibleWatches" :key="w.id" :watch="w" :saved="fav.includes(w.id)" @save="toggle(w.id)" />
             </div>
             <div
                 v-if="catalogPages > 1"
@@ -880,16 +1006,38 @@ const today = new Date().toLocaleDateString("sv-SE", {
                     </button>
                 </div>
             </div>
+            <section v-if="recentWatches.length && !saved" class="recentWatches" aria-label="Recently viewed watches">
+                <div class="row"><h2>Recently viewed</h2><button class="underline" @click="clearRecent">Clear history</button></div>
+                <div class="recentGrid"><a v-for="w in recentWatches" :key="w.id" :href="'/watches/'+w.id"><Photo :w="w"/><div><small>{{w.brand}}</small><h3>{{w.model}}</h3><WatchPrice :watch="w"/></div><ChevronRight/></a></div>
+            </section>
         </main>
         <Highlights />
         <Warranty />
         <section id="faqs" class="storeFaqs" aria-labelledby="faq-title">
-            <div class="faqIntro"><h2 id="faq-title">Frequently asked questions</h2><p>Need help with a watch or your order?</p><a :href="quoteUrl" target="_blank" rel="noopener noreferrer" class="outlineBtn"><MessageCircle /> Ask us on Messenger</a></div>
+            <div class="faqIntro">
+                <h2 id="faq-title">Frequently asked questions</h2>
+                <p>Need help with a watch or your order?</p>
+                <a
+                    :href="quoteUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="outlineBtn"
+                    ><MessageCircle /> Ask us on Messenger</a
+                >
+            </div>
             <div class="faqList">
                 <p v-if="contentLoading" role="status">Loading FAQs…</p>
-                <p v-else-if="contentError">FAQs are unavailable right now. Please message us for help.</p>
-                <p v-else-if="!faqs.length">Have a question? Send us a message and we’ll be happy to help.</p>
-                <details v-for="faq in faqs" :key="faq.id"><summary>{{ faq.question }} <ChevronDown /></summary><p>{{ faq.answer }}</p></details>
+                <p v-else-if="contentError">
+                    FAQs are unavailable right now. Please message us for help.
+                </p>
+                <p v-else-if="!faqs.length">
+                    Have a question? Send us a message and we’ll be happy to
+                    help.
+                </p>
+                <details v-for="faq in faqs" :key="faq.id">
+                    <summary>{{ faq.question }} <ChevronDown /></summary>
+                    <p>{{ faq.answer }}</p>
+                </details>
             </div>
         </section>
         <footer id="about">
@@ -930,7 +1078,23 @@ const today = new Date().toLocaleDateString("sv-SE", {
                 </div>
             </section>
             <div class="aboutBottom">
-                <div v-if="Object.values(socials).some(Boolean)" class="storeSocials"><strong>Follow us on social media</strong><div><a v-for="(label, platform) in socialLabels" v-show="socials[platform]" :key="platform" :href="socials[platform] || undefined" target="_blank" rel="noopener noreferrer">{{label}} <ArrowRight /></a></div></div>
+                <div
+                    v-if="Object.values(socials).some(Boolean)"
+                    class="storeSocials"
+                >
+                    <strong>Follow us on social media</strong>
+                    <div>
+                        <a
+                            v-for="(label, platform) in socialLabels"
+                            v-show="socials[platform]"
+                            :key="platform"
+                            :href="socials[platform] || undefined"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            >{{ label }} <ArrowRight
+                        /></a>
+                    </div>
+                </div>
                 <span>Brother Deyb Timepiece</span
                 ><span
                     >© {{ new Date().getFullYear() }} Brother Deyb

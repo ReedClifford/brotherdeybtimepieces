@@ -15,7 +15,7 @@ npm run build
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 node tests/ui-audit.mjs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-foreach ($suite in @('bestsellers','gallery','navigation','warranty','inquiry','orders','dialogs','storefront-refinement','storefront-revisions','watch-editor','catalog-separation','watch-serial','tracking-contact','excel-export','storefront-content')) {
+foreach ($suite in @('bestsellers','gallery','navigation','warranty','inquiry','orders','dialogs','storefront-refinement','storefront-revisions','watch-editor','catalog-separation','watch-serial','tracking-contact','excel-export','storefront-content','storefront-shopping')) {
     Write-Host "Checking $suite"
     node "tests/$suite.mjs"
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
