@@ -1677,3 +1677,15 @@ dialog.sheetModal.watchEditorModal{--space:24px;width:min(1080px,calc(100vw - 40
 .catalogMedia .catalogAvailability{max-width:calc(100% - 102px)}
 @media(max-width:760px){.catalogCardActions{top:7px;right:7px;gap:4px}.catalogCard .catalogCardActions .catalogHeart,.catalogCard .catalogCardActions .catalogShare{width:32px;height:32px}.catalogCardActions svg.lucide{width:15px;height:15px}.catalogMedia .catalogAvailability{max-width:calc(100% - 84px)}}
 @media(max-width:360px){.catalogCard .catalogCardActions .catalogHeart,.catalogCard .catalogCardActions .catalogShare{width:29px;height:29px}.catalogCardActions{gap:3px}.catalogMedia .catalogAvailability{max-width:calc(100% - 76px)}}
+
+/* Completed sale management */
+.salesHeadActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.salesHeadActions button{white-space:nowrap}
+.saleSource{display:inline-flex;width:fit-content;margin:4px 0;padding:3px 8px;border-radius:5px;background:#f1f2f4;color:#525b68;font-size:11px;font-weight:600}
+.saleSource[data-supplier=true]{background:#e8f2ed;color:#245841}
+.sheetModal .saleContext{padding:12px;border-radius:8px;background:#f3f5f7;color:#24354a;overflow-wrap:anywhere}
+.saleContext strong{font-size:14px}
+.sheetModal .saleContext p,.sheetModal .saleContextNote{font-size:12px;line-height:1.5;margin:5px 0 0;color:#5f6b7a}
+.sheetModal .saleContext small{display:block;margin-top:6px}
+.sheetModal input[readonly]{background:#f1f2f4;color:#64748b;cursor:default}
+@media(max-width:470px){.salesHeadActions{width:100%}.salesHeadActions button{flex:1}}

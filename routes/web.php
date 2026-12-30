@@ -4,6 +4,7 @@ use App\Downpayment;
 use App\Inventory;
 use App\OrderContact;
 use App\OrderPayments;
+use App\Sales;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -194,7 +195,7 @@ Route::middleware(['auth', 'can:manage-store'])->group(function () {
             abort_unless($w->listing_type === 'in_stock', 409, 'Only on-hand watches can be recorded as a direct sale.');
             abort_if($data['price'] < $w->cost && empty($data['accept_loss']), 422, 'Confirm that the sale price is below unit cost.');
             $code = 'BD-'.strtoupper(Str::random(16));
-            $saleId = DB::table('orders')->insertGetId(['watch_id' => $w->id, 'item' => "$w->brand $w->model", 'code' => $code, 'customer' => $data['customer'] ?? 'Walk-in customer', 'contact' => $data['contact'] ?? '-', 'cost' => $w->cost, 'price' => $data['price'], 'serial_number' => $data['serial_number'] ?? null, 'direct_sale' => true, 'status' => 'Paid', 'fulfillment_status' => 'Handed over', 'ordered' => today()->toDateString(), 'sold' => today()->toDateString(), 'expires' => today()->addYearNoOverflow()->toDateString()]);
+            $saleId = DB::table('orders')->insertGetId(['watch_id' => $w->id, 'item' => "$w->brand $w->model", 'sale_reference' => $w->reference, 'code' => $code, 'customer' => $data['customer'] ?? 'Walk-in customer', 'contact' => $data['contact'] ?? '-', 'cost' => $w->cost, 'price' => $data['price'], 'serial_number' => $data['serial_number'] ?? null, 'direct_sale' => true, 'status' => 'Paid', 'fulfillment_status' => 'Handed over', 'ordered' => today()->toDateString(), 'sold' => today()->toDateString(), 'expires' => today()->addYearNoOverflow()->toDateString()]);
             Inventory::change($w->id, -1, 'Direct sale', $saleId, $data['expected_version'] ?? null, $data['expected_stock']);
 
             OrderPayments::record($saleId, 'Full payment', $data['price']);
@@ -202,6 +203,8 @@ Route::middleware(['auth', 'can:manage-store'])->group(function () {
             return ['code' => $code];
         });
     });
+    Route::post('/sales/supplier', fn (Request $r) => Sales::supplier($r));
+    Route::post('/sales/{id}/edit', fn (Request $r, int $id) => Sales::edit($r, $id))->whereNumber('id');
     Route::post('/logout', function (Request $r) {
         Auth::logout();
         $r->session()->invalidate();
@@ -331,7 +334,7 @@ Route::middleware(['auth', 'can:manage-store'])->group(function () {
                 abort_unless($o->sold, 409);
                 $details = $r->validate(['expires' => 'sometimes|required|date_format:Y-m-d|after_or_equal:'.$o->sold, 'serial_number' => 'sometimes|nullable|string|max:100']);
                 abort_if(!$details, 422, 'Provide a warranty expiry or serial number.');
-                $q->update($details);
+                $q->update($details + ['sale_version' => $o->sale_version + 1]);
 
                 return;
             }

@@ -81,6 +81,8 @@ const modalTitle = computed(
             Sale: "New pre-order",
             watch: form.value.id ? "Edit watch" : "Add watch",
             expense: "Add expense",
+            "Supplier sale": "Record supplier-direct sale",
+            "Edit sale": "Edit recorded sale",
             Proof: "Upload payment proof",
             Warranty: "Edit warranty",
             Transaction: form.value.id ? "Edit transaction" : "New transaction",
@@ -111,6 +113,8 @@ const saveLabel = computed(
             Sale: "Create pre-order",
             watch: form.value.id ? "Save changes" : "Add watch",
             expense: "Save expense",
+            "Supplier sale": "Record sale",
+            "Edit sale": "Save sale changes",
             Proof: "Upload proof",
             Warranty: "Update warranty",
             "Update ETA": "Save ETA",
@@ -224,6 +228,8 @@ load()
     })
     .finally(() => (ready.value = true));
 const invoiceReady = (o) => o.status === "Paid" && !!o.sold && o.balance === 0;
+const saleSource = o => !o.direct_sale ? "Pre-order" : o.watch_id === null ? "Supplier-direct" : "Inventory sale";
+const canCorrectPayment = o => !!o.direct_sale && o.payments?.length === 1 && o.payments[0].kind === "Full payment" && Number(o.payments[0].amount) === Number(o.price);
 const sales = computed(() => db.value.orders.filter((o) => o.sold));
 const periodSales = computed(() => sales.value.filter(o => !financePeriod.value || o.sold.startsWith(financePeriod.value)));
 const periodExpenses = computed(() => db.value.expenses.filter(e => !financePeriod.value || e.date.startsWith(financePeriod.value)));
@@ -426,6 +432,10 @@ function edit(name, row = {}) {
             item: row.brand + " " + row.model,
             serial_number: "",
         };
+    if (name === "Supplier sale")
+        form.value = { item:"", sale_reference:"", customer:"", contact:"", serial_number:"", cost:"", price:"", sold:todayKey(), expires:"", accept_loss:false, request_key:requestKey(), editable_payment:true };
+    if (name === "Edit sale")
+        form.value = { ...row, sale_reference:row.sale_reference || "", serial_number:row.serial_number || "", expires:row.expires || "", reason:"", accept_loss:false, editable_payment:canCorrectPayment(row), expected_version:row.sale_version ?? 1 };
     if (name === "Warranty") { form.value.serial_number ??= ""; form.value.original_expiry = row.expires; }
     if (name === "Downpayment") form.value.deposit = row.dp_required ?? null;
     if (name === "Stock adjustment") { form.value.quantity = 1; form.value.reason = ""; }
@@ -474,6 +484,7 @@ async function save(path, fields) {
                 {
                     order: "Pre-order created",
                     sell: "Sale recorded",
+                    "sales/supplier": "Supplier-direct sale recorded",
                     expense: "Expense saved",
                     watch: "Watch saved",
                     "transaction-post": "Transaction saved",
@@ -527,6 +538,13 @@ function submit() {
             expected_balance: f.balance,
         });
     if (kind.value === "Mark as sold") return save("sell", {...f, accept_loss: Number(!!f.accept_loss)});
+    if (["Supplier sale", "Edit sale"].includes(kind.value)) {
+        const fields = Object.fromEntries(["item","sale_reference","customer","contact","serial_number","cost","price","sold","expires"].map(k => [k,f[k] ?? ""]));
+        fields.accept_loss = Number(!!f.accept_loss);
+        return kind.value === "Supplier sale"
+            ? save("sales/supplier", {...fields, request_key:f.request_key})
+            : save("sales/"+f.id+"/edit", {...fields, expected_version:f.expected_version, reason:f.reason});
+    }
     if (kind.value === "Stock adjustment")
         return save("stock/"+f.id, {id:f.id, quantity:f.quantity, reason:f.reason, expected_version:f.version});
     if (["Cancel order","Reconcile"].includes(kind.value))
@@ -708,13 +726,10 @@ async function download() {
                     @click="edit('Sale')"
                 >
                     New order</button
-                ><button
-                    class="pill"
-                    v-if="tab === 'Sales & expenses'"
-                    @click="edit('expense')"
-                >
-                    Add expense
-                </button>
+                ><div v-if="tab === 'Sales & expenses'" class="salesHeadActions">
+                    <button class="outlineBtn" @click="edit('expense')">Add expense</button>
+                    <button class="pill" @click="salesView='Sales';edit('Supplier sale')"><Plus />Add sale</button>
+                </div>
             </div>
             <div v-if="['Dashboard','Sales & expenses'].includes(tab)" class="financePeriod"><div><CalendarDays/><span>Reporting period</span></div><select v-model="financePeriod" aria-label="Financial reporting period"><option value="">All time</option><option v-for="m in financialPeriods" :key="m" :value="m">{{monthLabel(m)}}</option></select></div>
             <div
@@ -979,6 +994,8 @@ async function download() {
                 >
                     <div class="orderIdentity">
                         <strong>{{ o.item }}</strong>
+                        <p v-if="o.sale_reference">Ref. {{ o.sale_reference }}</p>
+                        <span v-if="tab==='Sales & expenses'" class="saleSource" :data-supplier="saleSource(o)==='Supplier-direct'">{{saleSource(o)}}</span>
                         <p>{{ o.customer }} · {{ o.contact }}</p>
                         <span class="orderCode">{{ o.code }}</span><p v-if="o.serial_number || tab==='Warranty'" class="orderSerial">Serial: <b>{{o.serial_number || "Not recorded"}}</b></p>
                     </div>
@@ -1011,6 +1028,7 @@ async function download() {
                         <div v-else class="coverageSummary"><div class="coverageLine"><span :data-tone="coverage(o)">{{coverage(o)}}</span></div><div><span>Start date</span><time>{{o.sold || 'Not set'}}</time></div><div><span>Expiry date</span><time>{{o.expires || 'Not set'}}</time></div></div>
                     </div>
                     <div class="orderQuick">
+                        <button v-if="tab==='Sales & expenses' && o.status==='Paid' && o.sold" class="pill" @click="edit('Edit sale',o)">Edit sale</button>
                         <button v-if="tab==='Pre-orders' && o.status==='Pending' && !o.dp_required" class="pill" @click="edit('Set required DP',o)">Set DP %</button>
                         <button v-else-if="tab==='Pre-orders' && o.status==='Pending' && o.dp_required && o.dp_required<o.price" class="pill" @click="edit('Downpayment',o)">Record downpayment</button>
                         <button v-else-if="tab==='Pre-orders' && o.status==='Pending'" class="pill" @click="manage(o,'Paid')">Mark fully paid</button>
@@ -1181,6 +1199,34 @@ async function download() {
                     <label>Serial number (optional)<input maxlength="100" placeholder="Serial on watch caseback or card" autocomplete="off" v-model.trim="form.serial_number"/></label>
                     <div class="saleOptionalFields"><label>Customer name (optional)<input maxlength="120" placeholder="Walk-in customer" v-model.trim="form.customer"/></label><label>Contact (optional)<input maxlength="150" placeholder="Email or phone number" v-model.trim="form.contact"/></label></div>
                     <p class="saleNotice"><CircleCheck/> Records one fully paid sale and creates a warranty code.</p>
+                </template>
+                <template v-if="['Supplier sale','Edit sale'].includes(kind)">
+                    <div class="saleContext"><strong>{{kind==='Supplier sale'?'Supplier to client · No inventory':saleSource(form)}}</strong>
+                        <p>{{kind==='Supplier sale'?'Record a fully paid watch sold directly from your supplier. No inventory listing or stock movement will be created.':'Correct the recorded transaction. Its original code, inventory link and stock movement stay unchanged.'}}</p>
+                        <small v-if="kind==='Edit sale'">{{form.code}}</small>
+                    </div>
+                    <label>Watch brand and model<input required maxlength="255" placeholder="e.g. Seiko Prospex Speedtimer" v-model.trim="form.item"/></label>
+                    <div class="saleOptionalFields">
+                        <label>Reference (optional)<input maxlength="100" placeholder="Model reference" v-model.trim="form.sale_reference"/></label>
+                        <label>Serial number (optional)<input maxlength="100" v-model.trim="form.serial_number"/></label>
+                    </div>
+                    <div class="saleOptionalFields">
+                        <label>Unit cost (₱)<input required type="number" min="0" max="999999999" step="1" v-model.number="form.cost"/></label>
+                        <label>Selling price (₱)<input required type="number" min="1" max="999999999" step="1" :readonly="!form.editable_payment" v-model.number="form.price"/></label>
+                    </div>
+                    <div class="saleProfit"><span>Gross profit <b :class="Number(form.price)<Number(form.cost)?'negative':'positive'">{{form.price!=='' && form.cost!==''?money(Number(form.price)-Number(form.cost)):'—'}}</b></span></div>
+                    <label v-if="form.price!=='' && form.cost!=='' && Number(form.price)<Number(form.cost)" class="lossWarning"><input type="checkbox" required v-model="form.accept_loss"/> I confirm this sale is below cost.</label>
+                    <div class="saleOptionalFields">
+                        <label>Sale date<input required type="date" :max="todayKey()" :readonly="!form.editable_payment" v-model="form.sold"/></label>
+                        <label>Warranty expiry (optional)<input type="date" :min="form.sold" v-model="form.expires"/></label>
+                    </div>
+                    <p v-if="kind==='Supplier sale'" class="saleNotice"><CircleCheck/> A warranty code will be generated. Leave expiry blank for one year of coverage from the sale date.</p>
+                    <p v-else-if="!form.editable_payment" class="saleContextNote">Sale price and date are locked to preserve the original payment history.</p>
+                    <div class="saleOptionalFields">
+                        <label>Customer name (optional)<input maxlength="120" placeholder="Walk-in customer" v-model.trim="form.customer"/></label>
+                        <label>Contact (optional)<input maxlength="150" placeholder="Email or phone number" v-model.trim="form.contact"/></label>
+                    </div>
+                    <label v-if="kind==='Edit sale'">Reason for correction (optional)<textarea maxlength="500" rows="2" v-model.trim="form.reason" placeholder="e.g. Corrected supplier cost"/></label>
                 </template>
                 <template v-if="kind === 'Record payment'">
                     <strong>{{ form.item }} · {{ form.customer }}</strong>

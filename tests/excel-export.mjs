@@ -76,6 +76,16 @@ try {
     assert.equal(all.Expenses.C6.value,1750);
     assert.equal(all.Inventory.G6.value,24000);
 
+    orders.push({ id: 5, item: 'Supplier-direct watch', watch_id: null, code: 'BD-DIRECT', sold: '2026-12-20', ordered: '2026-12-20', status: 'Paid', direct_sale: true, cost: 5000, price: 8500, sale_reference: 'ABC01', balance: 0 });
+    await p.reload();
+    await p.getByRole('button',{name:'Export to Excel'}).waitFor();
+    const withDirect = await download();
+    assert.equal(withDirect.Profit.B4.value,46500);
+    assert.equal(withDirect.Profit.B8.value,13750);
+    assert.equal(withDirect.Profit.H14.value,'Supplier-direct');
+    assert.equal(withDirect.Profit.I14.value,'ABC01');
+    assert.equal(withDirect.Inventory.G6.value,24000);
+
     // Empty data still produces the three requested tabs with valid zero totals.
     await p.route(/\/records$/, r=>r.fulfill({json:{watches:[],orders:[],expenses:[],posts:[],permissions:{dashboard:true}}}));
     await p.reload();

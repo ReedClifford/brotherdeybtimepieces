@@ -45,7 +45,7 @@ export function buildExcelReport({ watches, sales, expenses, rankedModels, cance
     const revenue = sum(sales, o => o.price), cost = sum(sales, o => o.cost);
     const saleStart = 12;
     const profitRows = [
-        heading('Profit | Sales performance', 7),
+        heading('Profit | Sales performance', 9),
         note(`Reporting period: ${period} • completed sales only • PHP`, 7),
         header(['Metric', 'Amount (PHP)']),
         [text('Total sales'), money(revenue, sumFormula('E', saleStart, sales.length))],
@@ -54,13 +54,13 @@ export function buildExcelReport({ watches, sales, expenses, rankedModels, cance
         [text('Operating expenses'), money(expenseAmount, `Expenses!C${expenseTotalRow}`)],
         total([text('Net profit'), money(revenue - cost - expenseAmount, 'B6-B7')]),
         [],
-        heading('Completed sales', 7),
-        header(['Watch', 'Date sold', 'Transaction code', 'Cost (PHP)', 'Selling price (PHP)', 'Gross profit (PHP)', 'Serial number']),
-        ...sales.map((o,i) => striping([text(o.item), date(o.sold), identifier(o.code), money(o.cost), money(o.price), money(Number(o.price)-Number(o.cost), `E${i+saleStart}-D${i+saleStart}`), identifier(o.serial_number)], i)),
-        ...(sales.length ? [] : [note('No completed sales in this reporting period.', 7)]),
+        heading('Completed sales', 9),
+        header(['Watch', 'Date sold', 'Transaction code', 'Cost (PHP)', 'Selling price (PHP)', 'Gross profit (PHP)', 'Serial number', 'Sale source', 'Reference']),
+        ...sales.map((o,i) => striping([text(o.item), date(o.sold), identifier(o.code), money(o.cost), money(o.price), money(Number(o.price)-Number(o.cost), `E${i+saleStart}-D${i+saleStart}`), identifier(o.serial_number), text(!o.direct_sale ? 'Pre-order' : o.watch_id === null ? 'Supplier-direct' : 'Inventory sale'), identifier(o.sale_reference)], i)),
+        ...(sales.length ? [] : [note('No completed sales in this reporting period.', 9)]),
     ];
 
-    const sheets = [sheet('Inventory', inventoryRows, [42, 22, 19, 18, 21, 21, 23, 31, 20]), sheet('Profit', profitRows, [43, 20, 28, 21, 24, 24, 23], 2), sheet('Expenses', expenseRows, [60, 19, 24])];
+    const sheets = [sheet('Inventory', inventoryRows, [42, 22, 19, 18, 21, 21, 23, 31, 20]), sheet('Profit', profitRows, [43, 20, 28, 21, 24, 24, 23, 23, 22], 2), sheet('Expenses', expenseRows, [60, 19, 24])];
     if (preorder.length) {
         const rows = [
             heading('Pre-order listings | Reservation capacity', 7),
