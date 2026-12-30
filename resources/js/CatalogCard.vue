@@ -3,6 +3,7 @@ import { computed, ref, watch as observe, onBeforeUnmount } from 'vue';
 import { Heart, ArrowUpRight } from 'lucide-vue-next';
 import Photo from './Photo.vue';
 import WatchPrice from './WatchPrice.vue';
+import ShareWatchButton from './ShareWatchButton.vue';
 import { editionLabels, watchEdition } from './watchEdition';
 import { caseSize, watchMovement, watchAvailability } from './watchInfo';
 import { mediaUrl } from './media';
@@ -139,6 +140,9 @@ onBeforeUnmount(() => { stopPreview(); reducedMotion.removeEventListener('change
             </div>
         </a>
         <span v-if="photos.length>1" class="sr-only" role="status">{{photoAnnouncement}}</span>
-        <button class="catalogHeart" aria-label="Save watch" :aria-pressed="saved" @click="$emit('save')"><Heart :fill="saved?'black':'none'"/></button>
+        <div class="catalogCardActions">
+            <ShareWatchButton :watch="watch" class="catalogShare" />
+            <button class="catalogHeart" aria-label="Save watch" :aria-pressed="saved" @click="$emit('save')"><Heart :fill="saved?'black':'none'"/></button>
+        </div>
     </article>
 </template>

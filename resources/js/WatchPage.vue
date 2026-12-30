@@ -15,6 +15,7 @@ import {
 } from "lucide-vue-next";
 import Photo from "./Photo.vue";
 import WatchPrice from "./WatchPrice.vue";
+import ShareWatchButton from './ShareWatchButton.vue';
 import { editionLabels, watchEdition } from "./watchEdition";
 import { caseSize, watchMovement, watchSpecs } from './watchInfo';
 const props = defineProps(["watch", "watches", "saved"]);
@@ -148,7 +149,7 @@ function swipe(e) {
                 <div class="productMeta"><span v-if="w.reference">Ref. {{w.reference}}</span><span v-if="w.condition">{{w.condition}}</span><span v-if="watchEdition(w) !== 'standard'" class="catalogEdition">{{editionLabels[watchEdition(w)]}}</span><span>{{w.details}}</span></div>
                 <div class="productActions">
                     <button v-if="isPreorder" class="pill primaryOrder" @click="$emit('order')">Request pre-order <ArrowRight/></button>
-                    <div class="secondaryActions productInquiryBar"><a class="pill" :href="messengerUrl" target="_blank" rel="noopener noreferrer" @click="copyInquiry"><MessageCircle/> Chat on Messenger <ArrowUpRight/></a><button class="outlineBtn" aria-label="Save watch" :aria-pressed="saved" @click="$emit('save')"><Heart :fill="saved?'black':'none'"/></button></div>
+                    <div class="secondaryActions productInquiryBar"><a class="pill" :href="messengerUrl" target="_blank" rel="noopener noreferrer" @click="copyInquiry"><MessageCircle/> Chat on Messenger <ArrowUpRight/></a><ShareWatchButton :watch="w" class="outlineBtn productShare" /><button class="outlineBtn" aria-label="Save watch" :aria-pressed="saved" @click="$emit('save')"><Heart :fill="saved?'black':'none'"/></button></div>
                 </div>
                 <div v-if="isPreorder" class="purchaseNote"><strong>How pre-orders work</strong><div class="purchaseSteps">
                     <div><MessageCircle/><p><b>Request & confirm</b>We'll confirm availability and payment instructions.</p></div>
@@ -393,7 +394,7 @@ dd {
 .thumbs button{border-radius:8px}.thumbs :deep(.photo){border-radius:7px;margin:0;background:#f4f4f4}
 .summary{padding-top:12px}.summary h1{font-size:clamp(34px,4vw,66px);font-weight:560;letter-spacing:-.045em;margin:11px 0 20px}.summary>small{font-weight:650;color:#666}
 .productMeta{margin:15px 0;gap:5px}.productMeta span{border:1px solid #e6e6e6;background:#f8f8f8;border-radius:4px;font-size:12px}
-.productActions .pill{border-radius:7px}.productInquiryBar .pill{justify-content:center;gap:9px}.productInquiryBar .pill svg{width:17px;height:17px;flex:none}.productInquiryBar .outlineBtn{border-radius:7px}
+.productActions .pill{border-radius:7px}.productInquiryBar{grid-template-columns:minmax(0,1fr) auto auto}.productInquiryBar .pill{justify-content:center;gap:9px}.productInquiryBar .pill svg{width:17px;height:17px;flex:none}.productInquiryBar .outlineBtn{border-radius:7px}
 .summary h3{font-size:22px;font-weight:600;margin:28px 0 11px}dl{border-bottom:1px solid #eee}dl div{padding:13px 0}dd{max-width:65%;font-weight:520;overflow-wrap:anywhere}
 .related .rail>a{border:1px solid #e4e4e4;border-radius:8px;padding:12px;flex-basis:31%;display:flex;flex-direction:column;min-width:0;gap:3px}
 .related .rail :deep(.photo){background:#f5f5f4;border:0;border-radius:5px;margin:0 0 10px;aspect-ratio:1.2}.related .rail h3{font-size:17px;font-weight:600;margin:4px 0}.related .rail small{font-size:10px;color:#777}.related .rail :deep(.watchPrice){font-size:15px;margin-top:auto}
@@ -411,7 +412,7 @@ dialog.lightbox .galleryViewport.magnified :deep(.photo > *){width:min(180vw,200
 .lightbox .mediaControls{flex:none;justify-content:center;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:#111;gap:23px;color:#fff;font-size:13px}
 @media(max-width:760px){
  .summary{padding-top:5px}.summary h1{font-size:clamp(33px,9vw,46px);margin:9px 0 16px}.stageArrow{width:34px;height:34px}.stagePrev{left:8px}.stageNext{right:8px}
- .productInquiryBar{position:fixed;z-index:19;bottom:0;left:0;right:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;background:#fff;box-shadow:0 -4px 20px #0002;padding:10px max(12px,var(--pad)) max(10px,env(safe-area-inset-bottom));border-top:1px solid #ddd}
+ .productInquiryBar{position:fixed;z-index:19;bottom:0;left:0;right:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;background:#fff;box-shadow:0 -4px 20px #0002;padding:10px max(12px,var(--pad)) max(10px,env(safe-area-inset-bottom));border-top:1px solid #ddd}
  .productInquiryBar .pill{min-width:0;min-height:46px;white-space:normal;text-align:center;font-size:13px;padding:9px 11px;gap:8px}.productInquiryBar .outlineBtn{min-width:46px;min-height:46px;padding:10px}
  :global(body:has(.productInquiryBar)){padding-bottom:calc(68px + env(safe-area-inset-bottom))}
  .related .rail>a{flex-basis:67%;padding:10px}.related .rail h3{font-size:16px}

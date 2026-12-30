@@ -1667,3 +1667,13 @@ dialog.sheetModal.watchEditorModal{--space:24px;width:min(1080px,calc(100vw - 40
 .cardPhotoFade-enter-from,.cardPhotoFade-leave-to{opacity:0}
 .catalogCard:hover .catalogMedia .photo>*{transform:scale(1.025)}
 @media(prefers-reduced-motion:reduce){.cardPhotoFade-enter-active,.cardPhotoFade-leave-active,.catalogPhotoDots span,.catalogCard .catalogMedia .photo>*{transition:none!important}.catalogCard:hover .catalogMedia .photo>*{transform:none}}
+
+/* Share and wishlist controls sit side by side without covering availability. */
+.catalogCardActions{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:5px;z-index:3}
+.catalogCard .catalogCardActions .catalogHeart,.catalogCard .catalogCardActions .catalogShare{position:static;display:grid;place-items:center;width:36px;height:36px;flex:none;background:#fff;border:1px solid #e5e5e5;box-shadow:0 2px 8px #0001;border-radius:50%;color:#111}
+.catalogCardActions svg.lucide{width:17px;height:17px}
+.catalogCardActions button:focus-visible{outline:2px solid #555;outline-offset:2px}
+.catalogCardActions button:disabled,.productShare:disabled{opacity:.6;cursor:wait}
+.catalogMedia .catalogAvailability{max-width:calc(100% - 102px)}
+@media(max-width:760px){.catalogCardActions{top:7px;right:7px;gap:4px}.catalogCard .catalogCardActions .catalogHeart,.catalogCard .catalogCardActions .catalogShare{width:32px;height:32px}.catalogCardActions svg.lucide{width:15px;height:15px}.catalogMedia .catalogAvailability{max-width:calc(100% - 84px)}}
+@media(max-width:360px){.catalogCard .catalogCardActions .catalogHeart,.catalogCard .catalogCardActions .catalogShare{width:29px;height:29px}.catalogCardActions{gap:3px}.catalogMedia .catalogAvailability{max-width:calc(100% - 76px)}}
